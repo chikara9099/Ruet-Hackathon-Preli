@@ -47,6 +47,14 @@ MALFORMED_JSON → envelope (session_id, seq, type, ts, received_at) → UNKNOWN
 - Rule order: priority ascending, then id by codepoint. Disabled rules are skipped completely. Stop applies only when the rule matched.
 
 ## Compiler
+- Order: outcome regex → deterministic parser. If it finds **exactly one** full parse and every quoted string is used → done.
+  Otherwise OpenAI samples plus the parser's guess vote, and the escalate model breaks a split vote. Results are cached by text hash.
+- The parser allows bare lists ("A, B, and C") only at the top level of a condition. Nested groups must be introduced
+  (both / either / all of these / any one of these / N things / it is not the case that), as §1.7 guarantees.
+- A leaf never contains a bare "and"/"or"/comma (after protecting quoted strings, parentheticals, value lists,
+  "or more"/"or less", "missing or null", "including this one").
+- A window that **no** feature defines (e.g. failed logins in 50 minutes) → `?unknown` (always missing). A defined window
+  the parser can't link is handed to the LLM instead.
 - Outcome words are parsed with regexes (always deterministic).
 - The condition goes to the deterministic parser first. When it isn't confident, the LLM (OpenAI, `OPENAI_API_KEY`) takes it, with a strict JSON output and a whitelist validator.
 - **We never return 422.** A rule that can't be compiled becomes "never matches", and we still ACK.

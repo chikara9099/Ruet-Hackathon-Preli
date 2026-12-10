@@ -9,6 +9,31 @@
 
 `app/features.py` is shared by A and C. The keyword table in `app/rules/keywords.py` is the single source of truth: don't duplicate keyword names elsewhere.
 
+## Status (update as you go)
+| Area | State |
+|---|---|
+| Engine: sequencer, validation, ledger, pipeline, features, evaluator | done; Night 0 passes; 7 scenario tests pass |
+| Deterministic parser | done; 37/38 on the corpus, 0 confident-wrong (the miss is the unknown "risk score" rule, which goes to the LLM) |
+| OpenAI fallback (Luna primary, Sol escalation, voting) | written, **not yet run with a real key** |
+| Deploy files (Docker + Caddy + sslip.io) | written, **not yet on the VPS** |
+| Load | 60 concurrent nights / 420 requests locally: 0 fails, p99 228 ms |
+
+### Open tasks (take one, write your name next to it)
+- [ ] **Ops:** get the VPS up with `deploy/README.md`, then run `python tools/replay.py tests/fixtures/night0.json --url https://<host> --copies 30`.
+- [ ] **LLM:** put the key in `.env`, then run `python tools/llm_eval.py` (accuracy and latency). Then run `python tools/llm_eval.py --paraphrase 2`: any `PARSER WRONG` line is a bug, so report it or fix it in `app/rules/parser.py`.
+- [ ] **Corpus:** write more rule texts by hand in `tests/fixtures/compiler_corpus.json` (different wording, outcome first/last, nested groups, lists, `not`, typed values such as "the number 1" / "the string \"7000\""). The parser must never be *confidently* wrong (`pytest tests/test_compiler.py -s` shows coverage).
+- [ ] **Scenarios:** add engine tests in `tests/test_scenarios.py` for any spec line not yet covered (feature windows at exact boundaries, `include current` features, BENEFICIARY_ADD → `mins_since_beneficiary_add`, verdict on a skipped/future seq).
+- [ ] **Video:** a 3-5 min explanation (architecture, ordering, compiler hybrid, testing). It's only used for tie-breaks.
+
+## Test commands
+```bash
+pytest -q                                   # everything
+pytest tests/test_compiler.py -s            # parser coverage on the corpus
+uvicorn app.main:app --port 8765 --workers 1
+python tools/replay.py tests/fixtures/night0.json --url http://127.0.0.1:8765 --copies 60
+```
+On Windows use `127.0.0.1`, not `localhost`: the IPv6 fallback adds about 300 ms per connection on the client side.
+
 ## Git
 - `main` must always deploy. Work on `feat/<track>-<thing>` branches and merge often (at least every 45 min).
 - Run `pytest -q` before you push to main.
