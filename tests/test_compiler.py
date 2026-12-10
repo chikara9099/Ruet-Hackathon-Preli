@@ -51,3 +51,10 @@ def test_undefined_feature_variants_are_never_linked_confidently():
     ]:
         cond, confident = parse_condition(normalize(text))
         assert not confident or "?unknown" in json.dumps(cond), (text, cond)
+
+
+def test_curly_apostrophes_inside_quotes_are_kept():
+    from app.rules.outcome import normalize
+    t = 'If the memo contains any of these, ignoring case: "John’s shop", hold it as a social engineering scam and keep checking the rest.'
+    assert '"John’s shop"' in normalize(t)
+    assert normalize("the customer’s memo is “Karim’s Store”") == 'the customer\'s memo is "Karim’s Store"'

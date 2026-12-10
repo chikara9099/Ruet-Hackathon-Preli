@@ -29,14 +29,19 @@ _HOLD_VERB = re.compile(r"\b(these|the following|they|both of them|all of them|c
 
 
 def normalize(text: str) -> str:
-    t = text.replace("’", "'").replace("‘", "'")
-    t = t.replace("“", '"').replace("”", '"')
-    # Quoted values are exact (RL §1.7: case, spacing and Bangla kept): only rewrite text OUTSIDE quotes.
-    parts = re.split(r'("[^"]*")', t)
-    for i in range(0, len(parts), 2):
-        p = re.sub(r"\s+", " ", parts[i])
-        # "all of these hold:" uses 'hold' as a verb, not as the HOLD decision
-        parts[i] = _HOLD_VERB.sub(lambda m: f"{m.group(1)} {m.group(2) or ''}are true", p)
+    # Quoted values are exact (RL §1.7: case, spacing, punctuation and Bangla kept). Split them out FIRST
+    # (straight or curly delimiters), turn curly delimiters into straight ones, and rewrite only the text
+    # outside quotes (curly apostrophes, whitespace, "these hold").
+    parts = re.split(r'("[^"]*"|“[^”]*”)', text)
+    for i in range(len(parts)):
+        if i % 2:
+            q = parts[i]
+            parts[i] = '"' + q[1:-1] + '"'          # content untouched
+        else:
+            p = parts[i].replace("’", "'").replace("‘", "'")
+            p = re.sub(r"\s+", " ", p)
+            # "all of these hold:" uses 'hold' as a verb, not as the HOLD decision
+            parts[i] = _HOLD_VERB.sub(lambda m: f"{m.group(1)} {m.group(2) or ''}are true", p)
     return "".join(parts).strip()
 
 

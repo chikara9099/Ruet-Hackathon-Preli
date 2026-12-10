@@ -541,7 +541,10 @@ BUILTIN_RX = [
     ("counterparty.first_seen_days", r"\bdays?\b.*\bfirst (?:paid|sent|transferred)|\bfirst (?:paid|sent|transferred)\b.*\bdays?\b"),
     ("counterparty.is_new", r"\bpayee is (?:a )?new\b|\bnew to (?:the|this) customer\b|\bnever paid\b|\bnever (?:sent|transferred)\b|\bnew payee\b|\bpaid before\b|\bnot paid before\b"),
     ("txn.amount_pct_of_monthly_avg", r"\bpercent|%|\bpercentage\b"),
-    ("txn.geo_is_home", r"\bhome\b.*\b(?:city|district|area|geo|town|place)\b|\busual (?:city|district|place)\b.*\b(?:made|happen|from|in)\b"),
+    # whether THIS EVENT happened at home: needs wording about where the event was made, otherwise
+    # "the customer's home city ..." is the profile field event.customer.home_geo
+    ("txn.geo_is_home", r"(?:\b(?:made|happened|took place|done|place|location|where)\b.*\bhome\b"
+                        r"|\bhome\b.*\b(?:made|happened|took place)\b|\bwhether\b.*\bhome\b|\b(?:at|away from|outside) (?:the customer's |their )?home\b)"),
     ("txn.hour", r"\bhour\b|\bo'?clock\b"),
     ("account.balance", r"\bbalance\b|\bcould still spend\b|\bavailable\b"),
 ]

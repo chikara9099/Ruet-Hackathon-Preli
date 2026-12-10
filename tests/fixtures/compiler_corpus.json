@@ -2492,5 +2492,64 @@
    "freeze": false
   },
   "stop": false
+ },
+ {
+  "text": "If the customer's home city is missing or null, hold it as mule activity and keep checking the rest.",
+  "when": {
+   "fact": "event.customer.home_geo",
+   "op": "is_missing",
+   "value": null
+  },
+  "then": {
+   "decision": "HOLD",
+   "reason": "MULE_ACTIVITY",
+   "freeze": false
+  },
+  "stop": false
+ },
+ {
+  "text": "If the customer’s home district is \"Dhaka\", hold it as mule activity and keep checking the rest.",
+  "when": {
+   "fact": "event.customer.home_geo",
+   "op": "eq",
+   "value": "Dhaka"
+  },
+  "then": {
+   "decision": "HOLD",
+   "reason": "MULE_ACTIVITY",
+   "freeze": false
+  },
+  "stop": false
+ },
+ {
+  "text": "If the memo contains any of these, ignoring case: \"John’s shop\", \"a  b\", hold it as mule activity and keep checking the rest.",
+  "when": {
+   "fact": "event.memo",
+   "op": "contains_any",
+   "value": [
+    "John’s shop",
+    "a  b"
+   ]
+  },
+  "then": {
+   "decision": "HOLD",
+   "reason": "MULE_ACTIVITY",
+   "freeze": false
+  },
+  "stop": false
+ },
+ {
+  "text": "If the payee's name is “Karim’s Store”, hold it as mule activity and keep checking the rest.",
+  "when": {
+   "fact": "event.counterparty.name",
+   "op": "eq",
+   "value": "Karim’s Store"
+  },
+  "then": {
+   "decision": "HOLD",
+   "reason": "MULE_ACTIVITY",
+   "freeze": false
+  },
+  "stop": false
  }
 ]

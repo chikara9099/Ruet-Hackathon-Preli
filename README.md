@@ -37,7 +37,7 @@ python tools/replay.py tests/fixtures/night0.json --url http://localhost:8000
 | `NW_LLM_ESCALATE_MODEL` | Optional stronger model, called once only when the primary's samples disagree (e.g. `gpt-6.1-sol`) |
 | `NW_LLM_REASONING_EFFORT` | Optional (`low`/`medium`) for reasoning models |
 | `NW_LLM_SAMPLES` | Parallel samples per rule for majority vote, default `3` |
-| `NW_COMPILE_BUDGET_S` | Max seconds spent compiling one ruleset, default `5.0` |
+| `NW_COMPILE_BUDGET_S` | Max seconds spent compiling one ruleset, default and recommended `6.0` (cold OpenAI compiles measured 2.0-3.9 s; must leave room under the 8 s deadline) |
 | `NW_CACHE_PATH` | Disk cache of compiled rules, default `data/rule_cache.json` |
 
 ## How rules get compiled
