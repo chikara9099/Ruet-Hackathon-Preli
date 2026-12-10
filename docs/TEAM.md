@@ -9,14 +9,14 @@
 
 `app/features.py` is shared by A and C. The keyword table in `app/rules/keywords.py` is the single source of truth: don't duplicate keyword names elsewhere.
 
-## Status (submission build `9a2d897`, live at https://sylvan.daftar-e.com). Details: [TEST_RESULTS.md](TEST_RESULTS.md)
+## Status (submission build `1365d80`, live at https://sylvan.daftar-e.com). Details: [TEST_RESULTS.md](TEST_RESULTS.md)
 | Area | State |
 |---|---|
-| Engine: sequencer, validation, ledger, pipeline, features, evaluator | done. Independent spec review fixes and the organizer clarifications (reason codes, duplicates) are applied. 22 local tests pass. |
-| Deterministic parser | done. 142/176 corpus texts parsed confidently, **0 confidently wrong**; the rest go to the LLM. |
+| Engine: sequencer, validation, ledger, pipeline, features, evaluator | done. Independent spec review fixes and the organizer clarifications (reason codes, duplicates) are applied. 24 local tests pass. |
+| Deterministic parser | done. 146/180 corpus texts parsed confidently, **0 confidently wrong**; the rest go to the LLM. |
 | OpenAI fallback (`gpt-6-luna`, early-exit voting, keep-warm) | live. Cold ruleset compiles take 2.0–3.9 s; calls p50 2.3 s, p95 3.7 s; 0 failures. |
 | Deploy | live on the VPS (nginx + uvicorn, 1 worker). `/metrics` is token-protected. |
-| Final live run | 15 nights cold (574 requests) + 160 nights at once (5,810 requests): **0 wrong, 0 timeouts**. Server p50 11 ms, p99 205 ms, peak 464 requests/s on 0.21 CPU cores. |
+| Final live run | 15 nights cold (574 requests) + 160 nights at once (5,810 requests): **0 wrong, 0 timeouts**. Server p50 16 ms, p99 292 ms, peak 485 requests/s on 0.25 CPU cores. |
 | Monitoring | `/metrics` + `deploy/monitoring` (Prometheus + Grafana dashboard) |
 
 ### Open tasks (take one, write your name next to it)
