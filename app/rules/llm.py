@@ -14,8 +14,11 @@ from .keywords import BUILTINS, EVENT_FIELDS, FEATURES, describe_feature
 
 log = logging.getLogger("nw.llm")
 
-MODEL = os.environ.get("NW_LLM_MODEL", "gpt-4.1")
+# Cheap primary model; optional stronger model used only when the primary's samples disagree.
+MODEL = os.environ.get("NW_LLM_MODEL", "gpt-6-luna")
+ESCALATE_MODEL = os.environ.get("NW_LLM_ESCALATE_MODEL", "")       # e.g. gpt-6.1-sol
 SAMPLES = int(os.environ.get("NW_LLM_SAMPLES", "3"))
+REASONING_EFFORT = os.environ.get("NW_LLM_REASONING_EFFORT", "")   # e.g. "low" for reasoning models
 _client = None
 
 
@@ -84,18 +87,20 @@ EXAMPLE
 """
 
 
-async def _one(text: str, temperature: float | None) -> dict | None:
+async def _one(text: str, temperature: float | None, model: str | None = None) -> dict | None:
     client = _get_client()
-    kwargs = dict(model=MODEL, response_format={"type": "json_object"},
+    kwargs = dict(model=model or MODEL, response_format={"type": "json_object"},
                   messages=[{"role": "system", "content": SYSTEM},
                             {"role": "user", "content": f"<rule_text>{text}</rule_text>"}])
     if temperature is not None:
         kwargs["temperature"] = temperature
+    if REASONING_EFFORT:
+        kwargs["reasoning_effort"] = REASONING_EFFORT
     try:
         resp = await client.chat.completions.create(**kwargs)
     except Exception as e:  # noqa: BLE001
         if temperature is not None and "temperature" in str(e).lower():
-            return await _one(text, None)
+            return await _one(text, None, model)
         log.warning("llm call failed: %s", e)
         return None
     try:
@@ -105,9 +110,17 @@ async def _one(text: str, temperature: float | None) -> dict | None:
 
 
 async def compile_llm(text: str) -> list[dict]:
-    """Return raw candidate rules (unvalidated)."""
+    """Return raw candidate rules (unvalidated) from the primary model."""
     if not available():
         return []
     temps = [0.0] + [0.4] * (max(1, SAMPLES) - 1)
     res = await asyncio.gather(*(_one(text, t) for t in temps), return_exceptions=True)
     return [r for r in res if isinstance(r, dict)]
+
+
+async def compile_escalate(text: str) -> list[dict]:
+    """One sample from the stronger model (only when configured)."""
+    if not available() or not ESCALATE_MODEL:
+        return []
+    r = await _one(text, 0.0, ESCALATE_MODEL)
+    return [r] if isinstance(r, dict) else []

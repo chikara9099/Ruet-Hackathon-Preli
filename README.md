@@ -32,10 +32,27 @@ python tools/replay.py tests/fixtures/night0.json --url http://localhost:8000
 | Var | Meaning |
 |---|---|
 | `OPENAI_API_KEY` | Optional. Turns on the **OpenAI** LLM fallback for rule texts the deterministic parser can't fully parse. Without it, only the deterministic parser runs. |
-| `NW_LLM_MODEL` | OpenAI model name, default `gpt-4.1` (set to whatever the team's key has access to) |
+| `NW_LLM_MODEL` | Primary (cheap) OpenAI model, default `gpt-6-luna` |
+| `NW_LLM_ESCALATE_MODEL` | Optional stronger model, called once only when the primary's samples disagree (e.g. `gpt-6.1-sol`) |
+| `NW_LLM_REASONING_EFFORT` | Optional (`low`/`medium`) for reasoning models |
 | `NW_LLM_SAMPLES` | Parallel samples per rule for majority vote, default `3` |
 | `NW_COMPILE_BUDGET_S` | Max seconds spent compiling one ruleset, default `5.0` |
 | `NW_CACHE_PATH` | Disk cache of compiled rules, default `data/rule_cache.json` |
+
+## How rules get compiled
+1. The **outcome** (decision, reason, freeze, stop) is parsed with regexes. It's always deterministic, and it overrides the LLM.
+2. The **deterministic parser** (`app/rules/parser.py`) handles the condition. When it finds exactly one full parse, we use it: no LLM, 0 ms.
+3. Otherwise **OpenAI** produces `NW_LLM_SAMPLES` candidates, plus the parser's low-confidence guess as one more vote. Every candidate is validated against the keyword whitelist and cross-checked against the text's numbers and quoted strings, then we take the majority. If the vote is split, the escalate model is called once.
+4. The result is cached by text hash (in memory plus `NW_CACHE_PATH`), so every later night with the same text compiles for free.
+
+### Model choice (OpenAI lineup as of Dec 2026)
+| Model | $/1M in / out | Role |
+|---|---|---|
+| `gpt-6-luna` | ~0.10 / 0.50 | **primary**: cheapest and fastest; texts are short and the parser already covers most of them |
+| `gpt-6.1-sol` (check the exact id on the models page) | ~2 / 10 | escalation only when Luna's samples disagree |
+| GPT-6.x Astra | ~8-10 / 40-50 | not needed |
+
+Cost estimate: about 6k prompt tokens per call × 3 samples × maybe 100 unique rule texts over the evaluation comes to **under $0.25 on Luna**, or about $4 if everything ran on Sol. The cache means each text is paid for once.
 
 ## Layout
 ```

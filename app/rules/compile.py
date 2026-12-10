@@ -77,30 +77,51 @@ async def _compile_text_uncached(text: str) -> dict | None:
     if parsed is not None and confident and text_score(parsed, text_n)[0]:
         return {**parsed, "src": "parser"}
 
-    cands = []
-    for raw in await llm.compile_llm(text_n):
-        try:
-            r = clean_rule(raw)
-        except BadRule:
-            continue
-        if outcome is not None:  # deterministic outcome always wins
-            r["then"], r["stop"] = outcome["then"], outcome["stop"]
-        cands.append(r)
-    if cands:
-        consistent = [r for r in cands if text_score(r, text_n)[0]]
-        pool = consistent or cands
-        counts = Counter(canon(r) for r in pool)
-        best, _ = counts.most_common(1)[0]
-        # tie-break: first sample (temperature 0) if it is in the top group
-        top = counts.most_common(1)[0][1]
-        for r in pool:
-            if counts[canon(r)] == top:
-                best = canon(r)
-                break
-        return {**json.loads(best), "src": "llm"}
+    def clean_all(raws):
+        out = []
+        for raw in raws:
+            try:
+                r = clean_rule(raw)
+            except BadRule:
+                continue
+            if outcome is not None:  # deterministic outcome always wins
+                r["then"], r["stop"] = outcome["then"], outcome["stop"]
+            out.append(r)
+        return out
+
+    cands = clean_all(await llm.compile_llm(text_n))
+    # the (non-confident) parser result gets a vote too
+    voters = cands + ([parsed] if parsed is not None else [])
+    best, votes = _vote(voters, text_n) if cands else (None, 0)
+    if best is not None and (votes >= 2 or not llm.ESCALATE_MODEL):
+        return {**best, "src": "llm"}
+    strong = clean_all(await llm.compile_escalate(text_n))
+    if strong:
+        best2, _ = _vote(strong + voters, text_n, weight_first=2)
+        if best2 is not None:
+            return {**best2, "src": "llm"}
+    if best is not None:
+        return {**best, "src": "llm"}
     if parsed is not None:
         return {**parsed, "src": "parser-lowconf"}
     return None
+
+
+def _vote(cands: list[dict], text: str, weight_first: int = 1):
+    """Majority vote over canonical forms, preferring candidates consistent with the text."""
+    if not cands:
+        return None, 0
+    consistent = [r for r in cands if text_score(r, text)[0]]
+    pool = consistent or cands
+    counts: Counter = Counter()
+    for i, r in enumerate(pool):
+        counts[canon(r)] += weight_first if i == 0 and r is cands[0] else 1
+    best_key, n = counts.most_common(1)[0]
+    for r in pool:  # stable tie-break: earliest candidate in the top group
+        if counts[canon(r)] == n:
+            best_key = canon(r)
+            break
+    return json.loads(best_key), n
 
 
 async def compile_text(text: str) -> dict | None:
