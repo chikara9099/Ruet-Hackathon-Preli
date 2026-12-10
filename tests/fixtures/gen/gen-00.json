@@ -1844,7 +1844,6 @@
    "body": {
     "decision": "DECLINE",
     "reason_codes": [
-     "SOCIAL_ENGINEERING_SCAM",
      "MULE_ACTIVITY"
     ],
     "matched_rules": [
@@ -1866,7 +1865,7 @@
      "f.dev_people_60m": 1,
      "f.out_new_sum_90m": 60000
     },
-    "explanation": "DECLINE by L-06, L-10 (SOCIAL_ENGINEERING_SCAM, MULE_ACTIVITY); facts: f.last_out_memo=urgent, f.card_max_120m=null, f.card_txn_15m=null, f.small_card_10m=null, f.dev_people_60m=1, f.out_new_sum_90m=60000."
+    "explanation": "DECLINE by L-06, L-10 (MULE_ACTIVITY); facts: f.last_out_memo=urgent, f.card_max_120m=null, f.card_txn_15m=null, f.small_card_10m=null, f.dev_people_60m=1, f.out_new_sum_90m=60000."
    }
   },
   {

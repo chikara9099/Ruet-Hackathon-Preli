@@ -797,7 +797,6 @@
    "body": {
     "decision": "DECLINE",
     "reason_codes": [
-     "CARD_TESTING",
      "MULE_ACTIVITY"
     ],
     "matched_rules": [
@@ -819,7 +818,7 @@
      "f.mins_since_reset": null,
      "f.last_reset_method": null
     },
-    "explanation": "DECLINE by V-01, V-03 (CARD_TESTING, MULE_ACTIVITY); facts: f.small_card_10m=4, f.dev_people_60m=null, f.out_new_sum_90m=60000, f.bills_20m=0, f.mins_since_reset=null, f.last_reset_method=null."
+    "explanation": "DECLINE by V-01, V-03 (MULE_ACTIVITY); facts: f.small_card_10m=4, f.dev_people_60m=null, f.out_new_sum_90m=60000, f.bills_20m=0, f.mins_since_reset=null, f.last_reset_method=null."
    }
   },
   {

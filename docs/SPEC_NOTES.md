@@ -7,7 +7,7 @@ This is the one place for every interpretation of the Problem Statement (PS) and
 - Each `session_id` has its own `next_seq`. An event runs only when `seq == next_seq`. Later seqs are buffered, and their HTTP request waits.
 - **Gap timeout:** the deadline is `earliest arrival among buffered events + gap_timeout_ms + 1000 ms grace`. Events that arrive while a slow compile holds the session are registered immediately, so the clock doesn't restart after a compile (`NW_GAP_GRACE_MS`). The grace absorbs network jitter. It's safe because a late copy arrives at least 4 s after its slot is given up. When it passes, every missing seq below the lowest buffered one is **given up** (skipped), and processing continues.
 - A seq that was given up → `409 STALE_SEQ`. Give-ups are kept as a **watermark** (`giveup_below`): every unprocessed, non-pending seq below it was given up, so a huge seq costs O(1). The gap timer runs **independently of the session lock**, so a slow ruleset compile never delays a give-up (otherwise a lost event's late copy could be processed instead of returning STALE_SEQ).
-- Duplicate (same seq, same payload) → **byte-identical stored response**, even after a rules change. A stored 422 also repeats.
+- Duplicate (same session_id, seq and payload; **only `received_at` may differ**, confirmed by the organizers) → **byte-identical stored response**, even after a rules change. A stored 422 also repeats.
 - Same seq with a different payload → `409 PAYLOAD_MISMATCH`. The payload hash is canonical JSON **without `received_at`**.
 - A duplicate of a seq that is still buffered waits on the same future.
 - An invalid event (400) is never stored and doesn't take its seq's turn.
@@ -31,9 +31,9 @@ MALFORMED_JSON → envelope (session_id, seq, type, ts, received_at) → UNKNOWN
 - A FRAUD verdict on any processed TRANSFER marks its `counterparty.account_id` as confirmed fraud for the rest of the night, whatever we decided about that transfer.
 - `balance_after` = available balance after the event (money events only).
 
-## Combining matched rules (the spec is silent; see `pipeline.combine`): biggest open judgment call
+## Combining matched rules (`pipeline.combine`), confirmed by the organizers
 - Final decision = the **strictest** decision among matched rules (DECLINE > HOLD > APPROVE).
-- `reason_codes` = matched rules' reasons, in evaluation order, de-duplicated, with NONE dropped. If nothing is left → `["NONE"]`.
+- `reason_codes` = reasons of the matched rules **whose decision equals the winning decision** (organizer clarification), in evaluation order, de-duplicated, with NONE dropped. If nothing is left → `["NONE"]`. (De-duplication and dropping NONE are still our reading.)
 - No rule matched → the ruleset default `{decision, reason}`.
 - Freeze when the final decision is DECLINE and any matched DECLINE rule has freeze.
 

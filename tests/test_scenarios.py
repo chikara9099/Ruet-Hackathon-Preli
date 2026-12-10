@@ -342,3 +342,22 @@ def test_account_fields_on_non_money_event_are_ignored():
                 st, b = await post(c, e)
                 assert (st, b["decision"]) == (200, "ACK"), (extra, st, b)
     run(go())
+
+
+def test_reason_codes_only_from_winning_decision():
+    async def go():
+        async with make_client() as c:
+            h = rule("H", {"fact": "event.amount", "op": "gte", "value": 100}, "HOLD", "MULE_ACTIVITY", priority=1)
+            d = rule("D", {"fact": "event.amount", "op": "gte", "value": 100}, "DECLINE", "ACCOUNT_TAKEOVER", priority=2)
+            d2 = rule("D2", {"fact": "event.amount", "op": "gte", "value": 100}, "DECLINE", "CARD_TESTING", priority=3)
+            a = rule("A", {"fact": "event.amount", "op": "gte", "value": 100}, "APPROVE", "NONE", priority=4)
+            n = Night([h, d, d2, a])
+            await post(c, n.start)
+            st, b = await post(c, n.transfer(1, 500))
+            assert b["decision"] == "DECLINE"
+            assert b["matched_rules"] == ["H", "D", "D2", "A"]
+            assert b["reason_codes"] == ["ACCOUNT_TAKEOVER", "CARD_TESTING"]
+            # duplicate with a different received_at only -> same stored answer
+            n2 = n.transfer(2, 50); first = await post(c, n2)
+            assert await post(c, dict(n2, received_at="2026-12-10T23:59:59+06:00")) == first
+    run(go())

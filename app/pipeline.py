@@ -22,6 +22,8 @@ def combine(matched: list[dict], default: dict) -> tuple[str, list[str]]:
     decision = max((r["then"]["decision"] for r in matched), key=lambda d: _STRICT[d])
     reasons: list[str] = []
     for r in matched:
+        if r["then"]["decision"] != decision:
+            continue    # organizer clarification: reasons only from matched rules with the winning decision
         rc = r["then"]["reason"]
         if rc != "NONE" and rc not in reasons:
             reasons.append(rc)
