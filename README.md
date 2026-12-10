@@ -34,7 +34,7 @@ python tools/replay.py tests/fixtures/night0.json --url http://localhost:8000
 |---|---|
 | `OPENAI_API_KEY` | Optional. Turns on the **OpenAI** LLM fallback for rule texts the deterministic parser can't fully parse. Without it, only the deterministic parser runs. |
 | `NW_LLM_MODEL` | Primary (cheap) OpenAI model, default `gpt-6-luna` |
-| `NW_LLM_ESCALATE_MODEL` | Optional stronger model, called once only when the primary's samples disagree (e.g. `gpt-6.1-sol`) |
+| `NW_LLM_ESCALATE_MODEL` | Optional stronger model, called once only when the primary's samples disagree (e.g. `gpt-6.2-sol`) |
 | `NW_LLM_REASONING_EFFORT` | Optional (`low`/`medium`) for reasoning models |
 | `NW_LLM_SAMPLES` | Parallel samples per rule for majority vote, default `3` |
 | `NW_COMPILE_BUDGET_S` | Max seconds spent compiling one ruleset, default and recommended `6.0` (cold OpenAI compiles measured 2.0-3.9 s; must leave room under the 8 s deadline) |
@@ -50,7 +50,7 @@ python tools/replay.py tests/fixtures/night0.json --url http://localhost:8000
 | Model | $/1M in / out | Role |
 |---|---|---|
 | `gpt-6-luna` | ~0.10 / 0.50 | **primary**: cheapest and fastest; texts are short and the parser already covers most of them |
-| `gpt-6.1-sol` (check the exact id on the models page) | ~2 / 10 | escalation only when Luna's samples disagree |
+| `gpt-6.2-sol` (confirmed) | ~2 / 10 | escalation only when Luna's samples disagree |
 | GPT-6.x Astra | ~8-10 / 40-50 | not needed |
 
 Cost estimate: about 6k prompt tokens per call × 3 samples × maybe 100 unique rule texts over the evaluation comes to **under $0.25 on Luna**, or about $4 if everything ran on Sol. The cache means each text is paid for once.

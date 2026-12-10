@@ -19,7 +19,7 @@ log = logging.getLogger("nw.llm")
 
 # Cheap primary model; optional stronger model used only when the primary's samples disagree.
 MODEL = os.environ.get("NW_LLM_MODEL", "gpt-6-luna")
-ESCALATE_MODEL = os.environ.get("NW_LLM_ESCALATE_MODEL", "")       # e.g. gpt-6.1-sol
+ESCALATE_MODEL = os.environ.get("NW_LLM_ESCALATE_MODEL", "")       # e.g. gpt-6.2-sol
 SAMPLES = int(os.environ.get("NW_LLM_SAMPLES", "3"))
 REASONING_EFFORT = os.environ.get("NW_LLM_REASONING_EFFORT", "")   # e.g. "low" for reasoning models
 _client = None
