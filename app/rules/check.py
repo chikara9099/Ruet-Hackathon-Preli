@@ -6,7 +6,7 @@ import re
 
 from .keywords import ALL_KEYWORDS, DECISIONS, OPS, REASONS, UNKNOWN_FACT
 
-_NUM = re.compile(r"(?<![\w.])-?\d+(?![\w.])")
+_NUM = re.compile(r"(?<![\w])(?<!\d\.)-?\d+(?!\w)(?!\.\d)")   # a sentence-final "40000." counts; "1.5" does not
 _Q = re.compile(r'"([^"]*)"')
 
 

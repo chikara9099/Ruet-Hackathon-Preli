@@ -58,3 +58,12 @@ def test_curly_apostrophes_inside_quotes_are_kept():
     t = 'If the memo contains any of these, ignoring case: "John’s shop", hold it as a social engineering scam and keep checking the rest.'
     assert '"John’s shop"' in normalize(t)
     assert normalize("the customer’s memo is “Karim’s Store”") == 'the customer\'s memo is "Karim’s Store"'
+
+
+def test_cross_check_accepts_every_ground_truth():
+    """A correct translation must never be marked unverified (it would not be cached and could lose a vote)."""
+    from app.rules.check import text_score
+    from app.rules.outcome import normalize
+    for name in ("compiler_corpus.json", "llm_corpus.json", "llm_corpus2.json"):
+        for item in json.loads((FIXTURES / name).read_text(encoding="utf-8")):
+            assert text_score(clean_rule(item), normalize(item["text"]))[0], item["text"]
