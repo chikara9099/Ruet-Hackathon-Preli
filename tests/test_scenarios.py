@@ -224,3 +224,20 @@ def test_confirmed_fraud_and_facts():
             st, b = await post(c, n.transfer(3, 100, payee="X-bad", acc="A-2", cid="C-2"))
             assert b["decision"] == "DECLINE" and b["facts"]["counterparty.confirmed_fraud"] is True
     run(go())
+
+
+def test_json_edge_cases():
+    async def go():
+        async with make_client() as c:
+            n = Night([])
+            await post(c, n.start)
+            e = n.transfer(1, 2 ** 70)               # beyond 64 bits: still a valid integer amount
+            r = await c.post("/decide", content=__import__("json").dumps(e).encode())
+            assert r.status_code == 200 and r.json()["reason_codes"] == ["INSUFFICIENT_FUNDS"]
+            r = await c.post("/decide", content=b'{"session_id": "x", "seq": NaN}')
+            assert (r.status_code, r.json()) == (400, {"error": "MALFORMED_JSON"})
+            r = await c.post("/decide", content=b"\xff\xfe{}")
+            assert r.json() == {"error": "MALFORMED_JSON"}
+            e2 = n.transfer(2, 1.5)                    # float amount -> INVALID_FIELD
+            assert await post(c, e2) == (400, {"error": "INVALID_FIELD"})
+    run(go())

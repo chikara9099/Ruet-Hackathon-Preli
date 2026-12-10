@@ -2,11 +2,10 @@
 from __future__ import annotations
 
 import asyncio
-import json
 import logging
 import time
 
-from . import metrics
+from . import jsonx, metrics
 from .features import Rec
 from .pipeline import ack, apply_event
 from .rules.compile import CompiledRuleset, compile_ruleset
@@ -21,8 +20,7 @@ SLOW_S = 0.1
 
 
 def payload_hash(body: dict) -> str:
-    b = {k: v for k, v in body.items() if k != "received_at"}
-    return json.dumps(b, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return jsonx.canonical({k: v for k, v in body.items() if k != "received_at"})
 
 
 def err(code: str, status: int = 400) -> tuple[int, dict]:

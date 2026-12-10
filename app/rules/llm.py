@@ -133,6 +133,21 @@ async def compile_llm(text: str) -> list[dict]:
     return [r for r in res if isinstance(r, dict)]
 
 
+WARM_EVERY_S = float(os.environ.get("NW_LLM_WARM_S", "240"))
+_WARM_TEXT = "If the amount is 1 or more, approve it with no fraud reason and keep checking the rest."
+
+
+async def warm_loop() -> None:
+    """Keep the HTTPS connection to OpenAI open and its prompt cache (our long, fixed system prompt) hot,
+    so a cold ruleset compile during evaluation costs ~1 round trip instead of a TLS setup + full prefill."""
+    while True:
+        try:
+            await _one(_WARM_TEXT, 0.0)   # primary model only (escalation is rare and ~20x pricier)
+        except Exception:  # noqa: BLE001
+            pass
+        await asyncio.sleep(WARM_EVERY_S)
+
+
 async def compile_escalate(text: str) -> list[dict]:
     """One sample from the stronger model (only when configured)."""
     if not available() or not ESCALATE_MODEL:

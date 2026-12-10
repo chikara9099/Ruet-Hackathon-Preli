@@ -1,26 +1,42 @@
 """FastAPI entrypoint. Run with ONE worker: all state lives in this process."""
 from __future__ import annotations
 
-import json
+import asyncio
+import gc
 import logging
 import os
 import time
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse, PlainTextResponse, Response
+from fastapi.responses import PlainTextResponse, Response
 
-from . import metrics
+from . import jsonx, metrics
+from .rules import llm
 from .rules.keywords import EVENT_TYPES
 from .sequencer import Engine
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
-app = FastAPI(title="Night Watch", docs_url=None, redoc_url=None, openapi_url=None)
 engine = Engine()
 
 
-def _reject_constant(x):
-    raise ValueError(f"invalid JSON constant {x}")
+@asynccontextmanager
+async def lifespan(_app):
+    # Long-lived objects created at import time never need GC scanning: fewer/shorter GC pauses (p99).
+    gc.collect()
+    gc.freeze()
+    warm = asyncio.ensure_future(llm.warm_loop()) if llm.available() else None
+    yield
+    if warm:
+        warm.cancel()
+
+
+app = FastAPI(title="Night Watch", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+
+
+def _json(obj, status: int = 200) -> Response:
+    return Response(jsonx.dumps(obj), status_code=status, media_type="application/json")
 
 
 @app.get("/", response_class=PlainTextResponse)
@@ -65,14 +81,14 @@ async def decide(request: Request):
     t0 = time.perf_counter()
     raw = await request.body()
     try:
-        body = json.loads(raw.decode("utf-8"), parse_constant=_reject_constant)
+        body = jsonx.loads(raw)
     except Exception:  # noqa: BLE001
         body = None
     if not isinstance(body, dict):
         resp = {"error": "MALFORMED_JSON"}
         _observe("?", 400, resp, t0)
-        return JSONResponse(resp, status_code=400)
+        return _json(resp, 400)
     status, resp = await engine.handle(body)
-    typ = body.get("type") if body.get("type") in EVENT_TYPES else "?"
+    typ = body.get("type") if isinstance(body.get("type"), str) and body.get("type") in EVENT_TYPES else "?"
     _observe(typ, status, resp, t0)
-    return JSONResponse(resp, status_code=status)
+    return _json(resp, status)
