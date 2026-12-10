@@ -8,7 +8,7 @@ import time
 from . import jsonx, metrics
 from .features import Rec
 from .pipeline import ack, apply_event
-from .rules.compile import CompiledRuleset, compile_ruleset
+from .rules.compile import CompiledRuleset, compile_ruleset, patch_from_previous
 from .session import Pending, Session
 from .timeutil import parse_ts
 from .validation import Invalid, project, validate_accounts, validate_static
@@ -158,7 +158,7 @@ class Engine:
                     except Exception as e:  # noqa: BLE001
                         log.exception("compile crashed: %s", e)
                 if rs is not None:
-                    s.ruleset = rs
+                    s.ruleset = patch_from_previous(rs, s.ruleset)
                 elif s.ruleset is None:
                     src = rec.ev["config"]["rules"] if rec.type == "SESSION_START" else rec.ev["rules"]
                     s.ruleset = CompiledRuleset(version="", default=src.get("default") or

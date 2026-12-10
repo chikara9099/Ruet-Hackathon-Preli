@@ -236,10 +236,46 @@ async def compile_ruleset(rs: dict) -> CompiledRuleset:
             "when": c["when"] if c else None,
             "then": c["then"] if c else {"decision": "APPROVE", "reason": "NONE", "freeze": False},
             "stop": c["stop"] if c else False, "src": c.get("src") if c else "none",
+            "text": r.get("text") or "",
         })
+    _set_fact_names(out)
+    return out
+
+
+def _set_fact_names(rs: CompiledRuleset) -> None:
     names: list[str] = []
-    for r in out.rules:
+    for r in rs.rules:
         if r["enabled"] and r["when"] is not None:
             facts_read(r["when"], names)
-    out.fact_names = [n for n in names if n in FACT_KEYWORDS]
-    return out
+    rs.fact_names = [n for n in names if n in FACT_KEYWORDS]
+
+
+_UNRELIABLE = ("none", "parser-timeout", "llm-unverified", "parser-lowconf")
+
+
+def patch_from_previous(new: CompiledRuleset, prev: CompiledRuleset | None) -> CompiledRuleset:
+    """A rule of an update that could not be reliably compiled (missed the budget, failed the text
+    cross-check, or no compile at all) reuses the previous ruleset's VERIFIED compile of the same rule id,
+    when the new text's numbers and quoted strings match it (the desk often re-says the same rule in
+    other words). The outcome (decision/reason/freeze/stop) always comes from the new text."""
+    if prev is None:
+        return new
+    old = {r["id"]: r for r in prev.rules if r.get("when") is not None and r.get("src") in ("parser", "llm", "test")}
+    changed = False
+    for r in new.rules:
+        o = old.get(r["id"])
+        if o is None or r.get("src") not in _UNRELIABLE:
+            continue
+        text_n = normalize(r.get("text") or "")
+        cand = {"when": o["when"], "then": o["then"], "stop": o["stop"]}
+        oc = parse_outcome(text_n)
+        if oc is not None:
+            cand["then"], cand["stop"] = oc["then"], oc["stop"]
+        if not text_score(cand, text_n)[0]:
+            continue
+        log.warning("rule %s: %s compile replaced by the previous verified rule of the same id", r["id"], r.get("src"))
+        r.update(when=cand["when"], then=cand["then"], stop=cand["stop"], src="previous-id")
+        changed = True
+    if changed:
+        _set_fact_names(new)
+    return new

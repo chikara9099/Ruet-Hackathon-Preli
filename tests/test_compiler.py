@@ -109,3 +109,32 @@ def test_inconsistent_llm_majority_gets_second_opinion(monkeypatch):
     monkeypatch.setattr(comp, "parse_condition", lambda t: (None, False))
     res = asyncio.run(comp._compile_text_uncached(text))
     assert res["when"] == good["when"] and res["src"] == "llm"
+
+
+def test_unreliable_update_rule_reuses_previous_verified_rule_of_same_id():
+    from app.rules.compile import CompiledRuleset, patch_from_previous
+    when = {"all": [{"fact": "f.mins_since_sim_swap", "op": "lte", "value": 60},
+                    {"fact": "event.amount", "op": "gte", "value": 50000}]}
+    prev = CompiledRuleset(version="R-1", default={"decision": "APPROVE", "reason": "NONE"}, rules=[
+        {"id": "R-A", "priority": 10, "enabled": True, "when": when, "src": "parser", "stop": True,
+         "then": {"decision": "DECLINE", "reason": "ACCOUNT_TAKEOVER", "freeze": True}, "text": "old words"}])
+
+    def new(text, src="none"):
+        return CompiledRuleset(version="R-2", default=prev.default, rules=[
+            {"id": "R-A", "priority": 10, "enabled": True, "when": None, "src": src, "stop": False,
+             "then": {"decision": "APPROVE", "reason": "NONE", "freeze": False}, "text": text}])
+
+    same = ("Decline it as an account takeover, freeze the account, and don't check any further rules when the "
+            "customer's latest SIM swap was 60 minutes ago or less and the amount is at least 50000 Taka.")
+    r = patch_from_previous(new(same), prev).rules[0]
+    assert r["src"] == "previous-id" and r["when"] == when
+    assert r["then"] == {"decision": "DECLINE", "reason": "ACCOUNT_TAKEOVER", "freeze": True} and r["stop"] is True
+    assert patch_from_previous(new(same), prev).fact_names == ["f.mins_since_sim_swap"]
+    changed = same.replace("50000", "70000")              # threshold changed: never reuse the old rule
+    assert patch_from_previous(new(changed), prev).rules[0]["when"] is None
+    held = same.replace("Decline it", "Hold it").replace(", freeze the account,", ",")   # outcome from the NEW text
+    r = patch_from_previous(new(held), prev).rules[0]
+    assert r["then"]["decision"] == "HOLD" and r["then"]["freeze"] is False
+    ok = new(same, src="parser")                          # reliable compiles are never touched
+    ok.rules[0]["when"] = {"fact": "event.amount", "op": "gte", "value": 1}
+    assert patch_from_previous(ok, prev).rules[0]["src"] == "parser"
