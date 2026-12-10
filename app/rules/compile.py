@@ -123,20 +123,26 @@ async def _compile_text_uncached(text: str) -> dict | None:
         if best is not None and votes >= 2 and cands and text_score(best, text_n)[0]:
             for t in tasks:
                 t.cancel()
-            return {**best, "src": "llm"}
+            return _tag(best, text_n)
     best, votes = _vote(cands + seed, text_n) if cands else (None, 0)
     if best is not None and (votes >= 2 or not llm.ESCALATE_MODEL):
-        return {**best, "src": "llm"}
+        return _tag(best, text_n)
     strong = clean_all(await llm.compile_escalate(text_n))
     if strong:
         best2, _ = _vote(strong + cands + seed, text_n, weight_first=2)
         if best2 is not None:
-            return {**best2, "src": "llm"}
+            return _tag(best2, text_n)
     if best is not None:
-        return {**best, "src": "llm"}
+        return _tag(best, text_n)
     if parsed is not None:
         return {**parsed, "src": "parser-lowconf"}
     return None
+
+
+def _tag(rule: dict, text: str) -> dict:
+    """LLM results that fail the text cross-check are still used (better than nothing) but NOT cached,
+    so the next night retries instead of locking in a possibly wrong rule."""
+    return {**rule, "src": "llm" if text_score(rule, text)[0] else "llm-unverified"}
 
 
 def _vote(cands: list[dict], text: str, weight_first: int = 1):
