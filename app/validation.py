@@ -159,3 +159,25 @@ def validate_accounts(body: dict, accounts: dict) -> None:
         if body["type"] == "TRANSFER" and body["rail"] == "INTERNAL":
             if body["counterparty"]["account_id"] not in accounts:
                 raise Invalid("UNKNOWN_ACCOUNT")
+
+
+# ---- projection: the engine only ever sees fields the spec lists for the event's type (PS §7.2:
+#      "Fields that are not listed ... may appear on any event. Ignore them.")
+ENVELOPE = ("session_id", "seq", "type", "ts", "received_at")
+_NESTED = {"customer": CUSTOMER, "counterparty": {**COUNTERPARTY, "first_seen": None},
+           "beneficiary": BENEFICIARY, "merchant": MERCHANT}
+
+
+def project(body: dict) -> dict:
+    typ = body["type"]
+    if typ in ("SESSION_START", "RULES_UPDATE"):
+        return body
+    out = {k: body[k] for k in ENVELOPE}
+    for name in list(SCHEMA[typ]) + list(OPTIONAL_STR.get(typ, ())):
+        if name not in body:
+            continue
+        v = body[name]
+        if name in _NESTED and isinstance(v, dict):
+            v = {k: v[k] for k in _NESTED[name] if k in v}
+        out[name] = v
+    return out

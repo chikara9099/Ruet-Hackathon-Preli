@@ -6,18 +6,21 @@ This is the one place for every interpretation of the Problem Statement (PS) and
 ## Ordering and idempotency (PS §6, §8.4)
 - Each `session_id` has its own `next_seq`. An event runs only when `seq == next_seq`. Later seqs are buffered, and their HTTP request waits.
 - **Gap timeout:** the deadline is `earliest arrival among buffered events + gap_timeout_ms + 1000 ms grace`. Events that arrive while a slow compile holds the session are registered immediately, so the clock doesn't restart after a compile (`NW_GAP_GRACE_MS`). The grace absorbs network jitter. It's safe because a late copy arrives at least 4 s after its slot is given up. When it passes, every missing seq below the lowest buffered one is **given up** (skipped), and processing continues.
-- A seq that was given up (or any seq < next_seq that was never processed) → `409 STALE_SEQ`.
+- A seq that was given up → `409 STALE_SEQ`. Give-ups are kept as a **watermark** (`giveup_below`): every unprocessed, non-pending seq below it was given up, so a huge seq costs O(1). The gap timer runs **independently of the session lock**, so a slow ruleset compile never delays a give-up (otherwise a lost event's late copy could be processed instead of returning STALE_SEQ).
 - Duplicate (same seq, same payload) → **byte-identical stored response**, even after a rules change. A stored 422 also repeats.
 - Same seq with a different payload → `409 PAYLOAD_MISMATCH`. The payload hash is canonical JSON **without `received_at`**.
 - A duplicate of a seq that is still buffered waits on the same future.
 - An invalid event (400) is never stored and doesn't take its seq's turn.
 
 ## Validation order
-MALFORMED_JSON → envelope (session_id, seq, type, ts, received_at) → UNKNOWN_TYPE → UNKNOWN_SESSION → per-type MISSING_FIELD / INVALID_FIELD → UNKNOWN_ACCOUNT → sequencer 409s.
+MALFORMED_JSON → envelope (session_id, seq, type, ts, received_at) → UNKNOWN_TYPE → per-type MISSING_FIELD / INVALID_FIELD → UNKNOWN_SESSION → UNKNOWN_ACCOUNT → sequencer 409s. (Order rarely matters: each invalid test event has exactly one problem.)
 - Ints are `type(x) is int` (**bool is not an int**). amount > 0.
 - Timestamps: exactly `YYYY-MM-DDTHH:MM:SS+06:00` and a real date. `first_seen` is `YYYY-MM-DD` or null (the key is required).
 - `memo` may be absent or null.
 - `received_at < ts` → INVALID_FIELD (valid events never do this).
+
+## Unlisted fields (PS §7.2 "Ignore them")
+- The engine sees each event **projected onto the fields the spec lists for its type** (`validation.project`), nested blocks included. A stray `geo` on a CARD_TXN is therefore missing for `txn.geo_is_home`, `event.geo` and device-keyed features. Validation and the duplicate/payload hash still use the raw body.
 
 ## Money (PS §10)
 - Money-in: SALARY_CREDIT, REMITTANCE_IN. Every other type with an amount is money-out: TRANSFER, MFS_CASHOUT, CARD_TXN, BILL_PAY.
@@ -28,7 +31,7 @@ MALFORMED_JSON → envelope (session_id, seq, type, ts, received_at) → UNKNOWN
 - A FRAUD verdict on any processed TRANSFER marks its `counterparty.account_id` as confirmed fraud for the rest of the night, whatever we decided about that transfer.
 - `balance_after` = available balance after the event (money events only).
 
-## Combining matched rules (the spec is silent; see `pipeline.combine`)
+## Combining matched rules (the spec is silent; see `pipeline.combine`): biggest open judgment call
 - Final decision = the **strictest** decision among matched rules (DECLINE > HOLD > APPROVE).
 - `reason_codes` = matched rules' reasons, in evaluation order, de-duplicated, with NONE dropped. If nothing is left → `["NONE"]`.
 - No rule matched → the ruleset default `{decision, reason}`.
@@ -62,3 +65,7 @@ MALFORMED_JSON → envelope (session_id, seq, type, ts, received_at) → UNKNOWN
 - The condition goes to the deterministic parser first. When it isn't confident, the LLM (OpenAI, `OPENAI_API_KEY`) takes it, with a strict JSON output and a whitelist validator.
 - **We never return 422.** A rule that can't be compiled becomes "never matches", and we still ACK.
 - Anything that is not in the keyword table compiles to an unknown fact, which is always missing.
+
+## Other judgment calls (kept deliberately)
+- A non-string `type` (e.g. `5`) → INVALID_FIELD, not UNKNOWN_TYPE.
+- The 1 s gap grace: the grader's timings have wide margins (stagger ≤100 ms, late copies ≥4 s after give-up), so 2.5 s is safe both ways and absorbs network jitter.

@@ -48,11 +48,10 @@ class Session:
     # sequencing
     next_seq: int = 1
     processed: dict[int, tuple[int, dict, str]] = field(default_factory=dict)  # seq -> (status, body, phash)
-    skipped: set[int] = field(default_factory=set)
+    giveup_below: int = 0          # watermark: unprocessed, non-pending seqs below it were given up
     pending: dict[int, Pending] = field(default_factory=dict)
     compile_tasks: dict[int, asyncio.Task] = field(default_factory=dict)       # seq -> compile task
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
-    last_progress: float = field(default_factory=time.monotonic)
     gap_task: asyncio.Task | None = None
     ended_at: float | None = None
 

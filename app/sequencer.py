@@ -11,12 +11,11 @@ from .pipeline import ack, apply_event
 from .rules.compile import CompiledRuleset, compile_ruleset
 from .session import Pending, Session
 from .timeutil import parse_ts
-from .validation import Invalid, validate_accounts, validate_static
+from .validation import Invalid, project, validate_accounts, validate_static
 
 log = logging.getLogger("nw.seq")
 
 SESSION_TTL_S = 15 * 60
-SLOW_S = 0.1
 
 
 def payload_hash(body: dict) -> str:
@@ -58,66 +57,85 @@ class Engine:
             if p.phash != ph:
                 return err("PAYLOAD_MISMATCH", 409)
             return await asyncio.shield(p.future)
-        if seq < s.next_seq or seq in s.skipped:
+        if seq < max(s.next_seq, s.giveup_below):
+            # every unprocessed, non-pending seq below the watermark was given up
             return err("STALE_SEQ", 409)
 
         loop = asyncio.get_running_loop()
-        rec = Rec(seq=seq, type=typ, t=parse_ts(body["ts"]), ev=body)
+        rec = Rec(seq=seq, type=typ, t=parse_ts(body["ts"]), ev=project(body))
         p = Pending(body=body, phash=ph, future=loop.create_future(), arrival=time.monotonic(), rec=rec)
         s.pending[seq] = p
         if typ == "SESSION_START":
             s.compile_tasks[seq] = asyncio.ensure_future(compile_ruleset(body["config"]["rules"]))
         elif typ == "RULES_UPDATE":
             s.compile_tasks[seq] = asyncio.ensure_future(compile_ruleset(body["rules"]))
+        self._schedule_gap(s)          # before waiting for the lock: give-ups must not wait for a slow compile
         await self._pump(s)
         return await asyncio.shield(p.future)
 
     # ------------------------------------------------------------------ ordering
     async def _pump(self, s: Session) -> None:
         async with s.lock:
-            while s.next_seq in s.pending:
+            while True:
                 seq = s.next_seq
-                p = s.pending[seq]
-                t0 = time.monotonic()
+                p = s.pending.get(seq)
+                if p is None:
+                    if seq < s.giveup_below:
+                        # jump over given-up seqs in O(1): to the next pending seq or the watermark
+                        nxt = [q for q in s.pending if q > seq]
+                        s.next_seq = min(nxt + [s.giveup_below]) if nxt else s.giveup_below
+                        continue
+                    break
                 status, resp = await self._process(s, p)
                 s.processed[seq] = (status, resp, p.phash)
                 del s.pending[seq]
                 s.next_seq = seq + 1
-                t1 = time.monotonic()
-                if t1 - t0 > SLOW_S:
-                    s.last_progress = t1
                 if not p.future.done():
                     p.future.set_result((status, resp))
         self._schedule_gap(s)
 
+    @staticmethod
+    def _first_gap(s: Session):
+        """(m, hi): m = first seq that is neither processed, pending nor given up; hi = lowest pending
+        seq above it. None when nothing is waiting behind a gap."""
+        m = s.next_seq
+        while True:
+            if m in s.pending:
+                m += 1
+            elif m < s.giveup_below:
+                m = s.giveup_below
+            else:
+                break
+        above = [q for q in s.pending if q > m]
+        return (m, min(above)) if above else None
+
     def _schedule_gap(self, s: Session) -> None:
-        if not s.pending or s.next_seq in s.pending:
-            return
         if s.gap_task is not None and not s.gap_task.done():
+            return
+        if self._first_gap(s) is None:
             return
         s.gap_task = asyncio.ensure_future(self._gap_loop(s))
 
     async def _gap_loop(self, s: Session) -> None:
-        while s.pending and s.next_seq not in s.pending:
-            # Events that arrive while the lock is busy (e.g. a slow compile) are registered immediately,
-            # so the clock starts at the earliest buffered arrival, not at the last progress.
-            start = min(p.arrival for p in s.pending.values())
-            delay = start + s.gap_timeout_s - time.monotonic()
-            if delay > 0:
-                await asyncio.sleep(delay)
-                continue
-            async with s.lock:
-                if not s.pending or s.next_seq in s.pending:
+        """Gives up missing seqs independently of the session lock, so a slow ruleset compile can't delay a
+        give-up (a late copy must then get STALE_SEQ). Events behind the gap wait at most gap_timeout."""
+        try:
+            while True:
+                gap = self._first_gap(s)
+                if gap is None:
+                    return
+                m, hi = gap
+                start = min(p.arrival for q, p in s.pending.items() if q > m)
+                delay = start + s.gap_timeout_s - time.monotonic()
+                if delay > 0:
+                    await asyncio.sleep(delay)
                     continue
-                lowest = min(s.pending)
-                for q in range(s.next_seq, lowest):
-                    s.skipped.add(q)
-                    metrics.GAP_GIVEUPS.inc()
-                log.info("session %s: gave up seq %s..%s", s.session_id, s.next_seq, lowest - 1)
-                s.next_seq = lowest
+                s.giveup_below = max(s.giveup_below, hi)
+                metrics.GAP_GIVEUPS.inc(hi - m)
+                log.info("session %s: gave up seq %s..%s", s.session_id, m, hi - 1)
+                asyncio.ensure_future(self._pump(s))
+        finally:
             s.gap_task = None
-            await self._pump(s)
-            return
 
     # ------------------------------------------------------------------ processing
     async def _process(self, s: Session, p: Pending) -> tuple[int, dict]:

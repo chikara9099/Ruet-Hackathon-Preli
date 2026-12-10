@@ -241,3 +241,64 @@ def test_json_edge_cases():
             e2 = n.transfer(2, 1.5)                    # float amount -> INVALID_FIELD
             assert await post(c, e2) == (400, {"error": "INVALID_FIELD"})
     run(go())
+
+
+def test_unlisted_fields_are_ignored():
+    async def go():
+        async with make_client() as c:
+            r = rule("G", {"any": [{"fact": "txn.geo_is_home", "op": "eq", "value": False},
+                                   {"fact": "f.dev_fail_30m", "op": "gte", "value": 0}]}, "DECLINE", "MULE_ACTIVITY")
+            n = Night([r])
+            await post(c, n.start)
+            e = n.ev("CARD_TXN", 1, customer=n.cust(), account_id="A-1", amount=100, card_id="K-1",
+                     merchant={"id": "M", "category": "GROCERY", "country": "BD", "geo": "x"}, entry_mode="POS",
+                     geo="Dhaka", device_id="D-9", channel="APP")          # geo/device_id are not CARD_TXN fields
+            st, b = await post(c, e)
+            assert b["decision"] == "APPROVE" and b["facts"] == {"txn.geo_is_home": None, "f.dev_fail_30m": None}
+    run(go())
+
+
+def test_huge_seq_does_not_freeze():
+    async def go():
+        async with make_client() as c:
+            n = Night([], gap_ms=100)
+            await post(c, n.start)
+            e = n.transfer(1, 100)
+            e["seq"] = 10 ** 9
+            t0 = asyncio.get_running_loop().time()
+            st, b = await asyncio.wait_for(post(c, e), 5)
+            assert st == 200 and b["decision"] == "APPROVE"
+            assert asyncio.get_running_loop().time() - t0 < 3
+            e2 = n.transfer(2, 100); e2["seq"] = 5
+            assert await post(c, e2) == (409, {"error": "STALE_SEQ"})
+    run(go())
+
+
+def test_giveup_not_blocked_by_slow_compile(monkeypatch):
+    import app.sequencer as sq
+    import app.session as ss
+    monkeypatch.setattr(ss, "GAP_GRACE_S", 0.0)
+    real = sq.compile_ruleset
+
+    async def slow(rs):
+        if rs.get("version") == "SLOW":
+            await asyncio.sleep(1.5)
+        return await real(rs)
+    monkeypatch.setattr(sq, "compile_ruleset", slow)
+
+    async def go():
+        async with make_client() as c:
+            n = Night([], gap_ms=200)
+            await post(c, n.start)
+            upd = n.ev("RULES_UPDATE", 1, rules={"version": "SLOW", "default": {"decision": "APPROVE", "reason": "NONE"}, "rules": []})
+            lost = n.transfer(2, 100)
+            after = n.transfer(3, 200)
+
+            async def late():
+                await asyncio.sleep(0.8)          # well after the 200 ms give-up, while the compile still runs
+                return await post(c, lost)
+            r_upd, r_after, r_late = await asyncio.gather(post(c, upd), post(c, after), late())
+            assert r_upd[1]["decision"] == "ACK"
+            assert r_late == (409, {"error": "STALE_SEQ"})
+            assert r_after[1]["balance_after"] == 100000 - 200
+    run(go())
