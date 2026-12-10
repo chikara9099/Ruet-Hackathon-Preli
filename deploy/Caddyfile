@@ -1,0 +1,5 @@
+# Replace with your domain, or use <VPS-IP>.sslip.io for a free hostname with automatic HTTPS.
+{$NW_HOST} {
+	encode gzip
+	reverse_proxy app:8000
+}
