@@ -485,6 +485,46 @@ def _feature_candidates(t: str, win: int | None):
 
 _ALL_WINDOWS = {f["win"] for f in FEATURES.values() if f["win"]}
 
+_INT_EVENT = {"event.amount", "event.customer.account_age_days", "event.customer.last_active_days",
+              "event.customer.avg_monthly_out", "event.ref_seq"}
+_BOOL = {"txn.geo_is_home", "counterparty.is_new", "counterparty.confirmed_fraud", "event.success"}
+
+
+def _fact_type(fact: str) -> str:
+    if fact in _BOOL:
+        return "bool"
+    if fact in _INT_EVENT or fact in ("account.balance", "txn.hour", "txn.amount_pct_of_monthly_avg",
+                                      "counterparty.first_seen_days", "counterparty.mins_since_beneficiary_add"):
+        return "int"
+    if fact in FEATURES:
+        return "str" if FEATURES[fact]["kind"] == "last" else "int"
+    return "str"
+
+
+def _vtype(v) -> str:
+    if isinstance(v, bool):
+        return "bool"
+    if isinstance(v, int):
+        return "int"
+    if isinstance(v, str):
+        return "str"
+    return "null"
+
+
+def _type_ok(fact: str, op: str, value, text: str) -> bool:
+    """A value of another type than the fact holds is only legitimate when the desk names the type
+    ("the number 1", "the string \"7000\"") -- RL §1.7 'Types'."""
+    if op == "is_missing":
+        return True
+    ft = _fact_type(fact)
+    vals = value if isinstance(value, list) else [value]
+    if op in ("gt", "gte", "lt", "lte"):
+        return ft == "int"
+    if op == "contains_any":
+        return ft == "str"
+    explicit = re.search(r"\bthe (?:number|string)\b", text, re.I)
+    return all(_vtype(v) in (ft, "null") for v in vals) or bool(explicit)
+
 BUILTIN_RX = [
     ("counterparty.confirmed_fraud", r"\bconfirmed\b.*\bfraud|\bfraudster\b"),
     ("counterparty.mins_since_beneficiary_add", r"\b(?:added|saved)\b.*\b(?:beneficiary|payee)\b|\bbeneficiary\b.*\badded\b"),
@@ -591,6 +631,8 @@ def link_leaf(s: str, ctx: Ctx) -> dict | None:
                                                       "counterparty.first_seen_days") else None
             if fact is None:
                 return None
+            if ops and not _type_ok(fact, ops[0][0], ops[0][1], t):
+                fact = None          # e.g. "the customer's home district is "Dhaka"" is home_geo, not geo_is_home
     if fact is None and enum is not None:
         return {"fact": enum[0], "op": enum[1], "value": enum[2]}
     if fact is None:
@@ -600,9 +642,13 @@ def link_leaf(s: str, ctx: Ctx) -> dict | None:
                 return {"fact": "?unknown", "op": ops[0][0], "value": ops[0][1]}
             return None
         ec = [k for k, rx in EVENT_RX if re.search(rx, t, re.I)]
+        if ops:
+            ec = [k for k in ec if _type_ok(k, ops[0][0], ops[0][1], t)]
         if not ec:
             return None
         fact = ec[0]
+    if ops and not _type_ok(fact, ops[0][0], ops[0][1], t):
+        return None                  # linked fact cannot hold this kind of value: let the LLM decide
 
     # ---- implicit booleans
     if not ops:

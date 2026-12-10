@@ -1479,5 +1479,276 @@
    "freeze": false
   },
   "stop": false
+ },
+ {
+  "text": "If the customer's segment is one of an empty list of values, which is never true, hold it as mule activity and keep checking the rest.",
+  "when": {
+   "fact": "event.customer.segment",
+   "op": "in",
+   "value": []
+  },
+  "then": {
+   "decision": "HOLD",
+   "reason": "MULE_ACTIVITY",
+   "freeze": false
+  },
+  "stop": false
+ },
+ {
+  "text": "If the memo contains any of these, ignoring case: \"\", hold it as mule activity and keep checking the rest.",
+  "when": {
+   "fact": "event.memo",
+   "op": "contains_any",
+   "value": [
+    ""
+   ]
+  },
+  "then": {
+   "decision": "HOLD",
+   "reason": "MULE_ACTIVITY",
+   "freeze": false
+  },
+  "stop": false
+ },
+ {
+  "text": "If the customer's home district is \"Dhaka\", hold it as mule activity and keep checking the rest.",
+  "when": {
+   "fact": "event.customer.home_geo",
+   "op": "eq",
+   "value": "Dhaka"
+  },
+  "then": {
+   "decision": "HOLD",
+   "reason": "MULE_ACTIVITY",
+   "freeze": false
+  },
+  "stop": false
+ },
+ {
+  "text": "If the payment was made in \"Sylhet\", hold it as mule activity and keep checking the rest.",
+  "when": {
+   "fact": "event.geo",
+   "op": "eq",
+   "value": "Sylhet"
+  },
+  "then": {
+   "decision": "HOLD",
+   "reason": "MULE_ACTIVITY",
+   "freeze": false
+  },
+  "stop": false
+ },
+ {
+  "text": "If the hour on a clock in Dhaka is 23, hold it as mule activity and keep checking the rest.",
+  "when": {
+   "fact": "txn.hour",
+   "op": "eq",
+   "value": 23
+  },
+  "then": {
+   "decision": "HOLD",
+   "reason": "MULE_ACTIVITY",
+   "freeze": false
+  },
+  "stop": false
+ },
+ {
+  "text": "If the amount is more than -5, hold it as mule activity and keep checking the rest.",
+  "when": {
+   "fact": "event.amount",
+   "op": "gt",
+   "value": -5
+  },
+  "then": {
+   "decision": "HOLD",
+   "reason": "MULE_ACTIVITY",
+   "freeze": false
+  },
+  "stop": false
+ },
+ {
+  "text": "If the payee's name is \"Rakib Traders\", hold it as mule activity and keep checking the rest.",
+  "when": {
+   "fact": "event.counterparty.name",
+   "op": "eq",
+   "value": "Rakib Traders"
+  },
+  "then": {
+   "decision": "HOLD",
+   "reason": "MULE_ACTIVITY",
+   "freeze": false
+  },
+  "stop": false
+ },
+ {
+  "text": "If the merchant's category is something other than \"GROCERY\", hold it as mule activity and keep checking the rest.",
+  "when": {
+   "fact": "event.merchant.category",
+   "op": "neq",
+   "value": "GROCERY"
+  },
+  "then": {
+   "decision": "HOLD",
+   "reason": "MULE_ACTIVITY",
+   "freeze": false
+  },
+  "stop": false
+ },
+ {
+  "text": "If whether the payee is new is true, hold it as mule activity and keep checking the rest.",
+  "when": {
+   "fact": "counterparty.is_new",
+   "op": "eq",
+   "value": true
+  },
+  "then": {
+   "decision": "HOLD",
+   "reason": "MULE_ACTIVITY",
+   "freeze": false
+  },
+  "stop": false
+ },
+ {
+  "text": "If the payee's bank is \"Eastern Bank\", hold it as mule activity and keep checking the rest.",
+  "when": {
+   "fact": "event.counterparty.bank",
+   "op": "eq",
+   "value": "Eastern Bank"
+  },
+  "then": {
+   "decision": "HOLD",
+   "reason": "MULE_ACTIVITY",
+   "freeze": false
+  },
+  "stop": false
+ },
+ {
+  "text": "If the card used is \"K-9\", hold it as mule activity and keep checking the rest.",
+  "when": {
+   "fact": "event.card_id",
+   "op": "eq",
+   "value": "K-9"
+  },
+  "then": {
+   "decision": "HOLD",
+   "reason": "MULE_ACTIVITY",
+   "freeze": false
+  },
+  "stop": false
+ },
+ {
+  "text": "If the MFS agent who paid the cash out is \"AG-7\", hold it as mule activity and keep checking the rest.",
+  "when": {
+   "fact": "event.agent_id",
+   "op": "eq",
+   "value": "AG-7"
+  },
+  "then": {
+   "decision": "HOLD",
+   "reason": "MULE_ACTIVITY",
+   "freeze": false
+  },
+  "stop": false
+ },
+ {
+  "text": "If the customer's account was opened less than 30 days ago, hold it as mule activity and keep checking the rest.",
+  "when": {
+   "fact": "event.customer.account_age_days",
+   "op": "lt",
+   "value": 30
+  },
+  "then": {
+   "decision": "HOLD",
+   "reason": "MULE_ACTIVITY",
+   "freeze": false
+  },
+  "stop": false
+ },
+ {
+  "text": "If the device used is \"D-ff02\", hold it as mule activity and keep checking the rest.",
+  "when": {
+   "fact": "event.device_id",
+   "op": "eq",
+   "value": "D-ff02"
+  },
+  "then": {
+   "decision": "HOLD",
+   "reason": "MULE_ACTIVITY",
+   "freeze": false
+  },
+  "stop": false
+ },
+ {
+  "text": "If the transfer rail is none of these: \"NPSB\", \"RTGS\", hold it as mule activity and keep checking the rest.",
+  "when": {
+   "fact": "event.rail",
+   "op": "not_in",
+   "value": [
+    "NPSB",
+    "RTGS"
+   ]
+  },
+  "then": {
+   "decision": "HOLD",
+   "reason": "MULE_ACTIVITY",
+   "freeze": false
+  },
+  "stop": false
+ },
+ {
+  "text": "If the customer is aged 60 or more, hold it as mule activity and keep checking the rest.",
+  "when": {
+   "fact": "event.customer.age_band",
+   "op": "eq",
+   "value": "60+"
+  },
+  "then": {
+   "decision": "HOLD",
+   "reason": "MULE_ACTIVITY",
+   "freeze": false
+  },
+  "stop": false
+ },
+ {
+  "text": "If the customer's average monthly outgoing amount is less than 1000, hold it as mule activity and keep checking the rest.",
+  "when": {
+   "fact": "event.customer.avg_monthly_out",
+   "op": "lt",
+   "value": 1000
+  },
+  "then": {
+   "decision": "HOLD",
+   "reason": "MULE_ACTIVITY",
+   "freeze": false
+  },
+  "stop": false
+ },
+ {
+  "text": "If the amount is at least 90 percent of the customer's average monthly outgoing amount, hold it as mule activity and keep checking the rest.",
+  "when": {
+   "fact": "txn.amount_pct_of_monthly_avg",
+   "op": "gte",
+   "value": 90
+  },
+  "then": {
+   "decision": "HOLD",
+   "reason": "MULE_ACTIVITY",
+   "freeze": false
+  },
+  "stop": false
+ },
+ {
+  "text": "If the memo is something other than the string \"7000\", hold it as mule activity and keep checking the rest.",
+  "when": {
+   "fact": "event.memo",
+   "op": "neq",
+   "value": "7000"
+  },
+  "then": {
+   "decision": "HOLD",
+   "reason": "MULE_ACTIVITY",
+   "freeze": false
+  },
+  "stop": false
  }
 ]
