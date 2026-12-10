@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import copy
+import os
 import json
 import sys
 import time
@@ -61,7 +62,7 @@ async def main():
     ap.add_argument("--stagger", type=float, default=0.05)
     a = ap.parse_args()
     night = json.loads(Path(a.night).read_text(encoding="utf-8"))
-    run_id = str(int(time.time()))
+    run_id = f"{int(time.time())}-{os.urandom(3).hex()}"
     limits = httpx.Limits(max_connections=200, max_keepalive_connections=200)
     async with httpx.AsyncClient(base_url=a.url, timeout=15, limits=limits) as c:
         h = await c.get("/health")
