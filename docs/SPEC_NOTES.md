@@ -1,0 +1,53 @@
+# Spec notes: decisions, interpretations, gotchas
+
+This is the one place for every interpretation of the Problem Statement (PS) and Rule Language (RL) that the code relies on.
+**If you change a behaviour, update this file in the same commit.**
+
+## Ordering and idempotency (PS §6, §8.4)
+- Each `session_id` has its own `next_seq`. An event runs only when `seq == next_seq`. Later seqs are buffered, and their HTTP request waits.
+- **Gap timeout:** the deadline is `max(earliest arrival among buffered events, time next_seq last advanced) + gap_timeout_ms`. When it passes, every missing seq below the lowest buffered one is **given up** (skipped), and processing continues.
+- A seq that was given up (or any seq < next_seq that was never processed) → `409 STALE_SEQ`.
+- Duplicate (same seq, same payload) → **byte-identical stored response**, even after a rules change. A stored 422 also repeats.
+- Same seq with a different payload → `409 PAYLOAD_MISMATCH`. The payload hash is canonical JSON **without `received_at`**.
+- A duplicate of a seq that is still buffered waits on the same future.
+- An invalid event (400) is never stored and doesn't take its seq's turn.
+
+## Validation order
+MALFORMED_JSON → envelope (session_id, seq, type, ts, received_at) → UNKNOWN_TYPE → UNKNOWN_SESSION → per-type MISSING_FIELD / INVALID_FIELD → UNKNOWN_ACCOUNT → sequencer 409s.
+- Ints are `type(x) is int` (**bool is not an int**). amount > 0.
+- Timestamps: exactly `YYYY-MM-DDTHH:MM:SS+06:00` and a real date. `first_seen` is `YYYY-MM-DD` or null (the key is required).
+- `memo` may be absent or null.
+- `received_at < ts` → INVALID_FIELD (valid events never do this).
+
+## Money (PS §10)
+- Money-in: SALARY_CREDIT, REMITTANCE_IN. Every other type with an amount is money-out: TRANSFER, MFS_CASHOUT, CARD_TXN, BILL_PAY.
+- Pipeline: 1 money-in credit → 2 frozen → 3 funds (`available < amount`) → 4 rules → 5 hold capacity → 6 freeze → 7 apply and store.
+- APPROVE debits. HOLD reserves (the available balance drops). DECLINE changes nothing. An approved INTERNAL transfer credits the receiver immediately. A held one credits the receiver only on a LEGIT verdict.
+- Capacity is counted per Dhaka **date+hour of the event's ts**. Only final HOLDs use it, and it never comes back.
+- Verdicts: they act only when the stored decision is HOLD and the hold is still open. FRAUD releases the amount. LEGIT captures it (plus the INTERNAL credit).
+- A FRAUD verdict on any processed TRANSFER marks its `counterparty.account_id` as confirmed fraud for the rest of the night, whatever we decided about that transfer.
+- `balance_after` = available balance after the event (money events only).
+
+## Combining matched rules (the spec is silent; see `pipeline.combine`)
+- Final decision = the **strictest** decision among matched rules (DECLINE > HOLD > APPROVE).
+- `reason_codes` = matched rules' reasons, in evaluation order, de-duplicated, with NONE dropped. If nothing is left → `["NONE"]`.
+- No rule matched → the ruleset default `{decision, reason}`.
+- Freeze when the final decision is DECLINE and any matched DECLINE rule has freeze.
+
+## Facts (RL §1.5, §1.6, PS §8.2)
+- Output = every **non-`event.*`** keyword that any **enabled** rule of the live ruleset reads (including rules a stop skipped), and only for events that reached the rule engine. Missing → `null`.
+- History = every valid processed event (all types), in seq order. Window = `[t-W, t]` on ts, both ends included. "Minutes since" = floor(seconds / 60).
+- If the current event has no value at the feature's key → the feature is **missing**.
+- Built-ins are missing on event types they don't apply to (e.g. `counterparty.*` on anything but TRANSFER, `txn.geo_is_home` on CARD_TXN/BILL_PAY).
+
+## Evaluator (RL §1.4)
+- Strict JSON types: bool, number, string, null. `True != 1`.
+- Every operator except `is_missing` is **false** on a missing or null fact or a type mismatch, **including `neq` and `not_in`**. A surrounding `not` flips that.
+- `contains_any`: NFC-normalise and lower-case both sides. The fact must be a string. An empty string element matches any string.
+- Rule order: priority ascending, then id by codepoint. Disabled rules are skipped completely. Stop applies only when the rule matched.
+
+## Compiler
+- Outcome words are parsed with regexes (always deterministic).
+- The condition goes to the deterministic parser first. When it isn't confident, the LLM (Claude) takes it, with a strict JSON output and a whitelist validator.
+- **We never return 422.** A rule that can't be compiled becomes "never matches", and we still ACK.
+- Anything that is not in the keyword table compiles to an unknown fact, which is always missing.
