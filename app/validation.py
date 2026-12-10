@@ -1,7 +1,7 @@
 """Request validation -> (status, error_code) per Problem Statement §8.4."""
 from __future__ import annotations
 
-from .rules.keywords import EVENT_TYPES
+from .rules.keywords import EVENT_TYPES, MONEY_IN_TYPES, MONEY_OUT_TYPES
 from .timeutil import parse_date, parse_ts
 
 
@@ -153,7 +153,8 @@ def validate_static(body) -> None:
 
 
 def validate_accounts(body: dict, accounts: dict) -> None:
-    if "account_id" in body and body.get("amount") is not None:
+    # Only money events carry an account (PS §8.4). Unlisted account_id/amount fields on other types are ignored.
+    if body["type"] in MONEY_IN_TYPES or body["type"] in MONEY_OUT_TYPES:
         if body["account_id"] not in accounts:
             raise Invalid("UNKNOWN_ACCOUNT")
         if body["type"] == "TRANSFER" and body["rail"] == "INTERNAL":

@@ -20,6 +20,7 @@ import httpx
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tests.helpers import group_deliveries, wave_order  # noqa: E402
 
+DEADLINE_S = 8.0   # grader's per-request timeout
 GRADED = ("decision", "reason_codes", "matched_rules", "actions", "balance_after", "facts")
 
 
@@ -35,7 +36,10 @@ async def play(client, night, suffix: str, stagger: float):
             await asyncio.sleep(i * stagger)
             t0 = time.perf_counter()
             r = await client.post("/decide", json=d["event"])
-            lat.append(time.perf_counter() - t0)
+            dt = time.perf_counter() - t0
+            lat.append(dt)
+            if dt > DEADLINE_S:   # the grader times out at 8 s: every check on that event fails (PS §5.1)
+                return d, f"TIMEOUT {dt:.2f}s", {}
             try:
                 body = r.json()
             except Exception:  # noqa: BLE001

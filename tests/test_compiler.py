@@ -30,3 +30,24 @@ def test_parser_never_confidently_wrong():
                 covered += 1
     print(f"\nparser coverage: {covered}/{len(CORPUS)}")
     assert not wrong, json.dumps(wrong, ensure_ascii=False, indent=1)
+
+
+def test_normalize_keeps_quoted_values_exact():
+    from app.rules.outcome import normalize
+    t = 'If the memo contains any of these, ignoring case: "lottery  win", "these hold", then decline it.'
+    assert '"lottery  win"' in normalize(t) and '"these hold"' in normalize(t)
+    cond, _ = parse_condition(normalize('If the memo contains any of these, ignoring case: "lottery  win", "these hold", '
+                                        'then decline it as a social engineering scam and keep checking the rest.'))
+    assert cond == {"fact": "event.memo", "op": "contains_any", "value": ["lottery  win", "these hold"]}
+
+
+def test_undefined_feature_variants_are_never_linked_confidently():
+    """Wrong key or wrong current-event inclusion = a different, undefined feature (RL §1.6 item 5)."""
+    from app.rules.outcome import normalize
+    for text in [
+        "If the device had 2 or more failed logins in the 20 minutes before this event, hold it as an account takeover and keep checking the rest.",
+        "If the account made 2 or more card payments in the 30 minutes before this one, hold it as card testing and keep checking the rest.",
+        "If the same card made 2 or more card payments in the 30 minutes before this one, including this one, hold it as card testing and keep checking the rest.",
+    ]:
+        cond, confident = parse_condition(normalize(text))
+        assert not confident or "?unknown" in json.dumps(cond), (text, cond)

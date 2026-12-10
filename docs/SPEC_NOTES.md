@@ -58,6 +58,12 @@ MALFORMED_JSON → envelope (session_id, seq, type, ts, received_at) → UNKNOWN
   "or more"/"or less", "missing or null", "including this one").
 - A window that **no** feature defines (e.g. failed logins in 50 minutes) → `?unknown` (always missing). A defined window
   the parser can't link is handed to the LLM instead.
+- When the text states the shared key (device / card / account / customer / payee) or the current-event inclusion
+  ("including this one" / "not counting this one"), a feature that contradicts it is a different, **undefined** feature:
+  the parser never links it, and the leaf goes to the LLM (which answers `?unknown` when nothing fits).
+- `normalize()` never touches text inside double quotes: quoted values keep their exact spacing and words.
+- A response is sent as soon as **its own** event is processed; the session's pump runs in the background, so the request
+  that fills a gap does not also wait for the later events it unblocks (e.g. a slow RULES_UPDATE compile).
 - A history phrase whose threshold is a Taka amount ("sent more than 80000 Taka in outgoing payments") is a **sum**, not a
   count. Taka figures that only define a count feature's filter (device "10000 Taka or more", card "100 Taka or less")
   don't trigger this.

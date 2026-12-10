@@ -419,6 +419,7 @@ def _feature_candidates(t: str, win: int | None):
             measure = "sum"
     failed = bool(re.search(r"\bfail|\bunsuccessful|\bwrong password", low))
     succeeded = bool(re.search(r"\bsuccessful(?:ly)?\b|\bsucceeded\b", low)) and not failed
+    low = re.sub(r"\bboth ends(?: of the window)?(?: are)? included\b", " ", low)   # window wording, not inclusion
     inc = "⟦inc⟧" in low or bool(re.search(r"\binclud|\bcounting this\b|\bthis one (?:too|included|as well)\b|\bas well as this\b|\btogether with this\b|\bplus this\b", low))
     exc = "⟦exc⟧" in low or bool(re.search(r"\bnot counting\b|\bexcluding\b|\bnot including\b", low))
     key_hint = set()
@@ -468,8 +469,17 @@ def _feature_candidates(t: str, win: int | None):
         if f["filt"] is None and re.search(r"never paid|new payees?\b", low) and name != "f.out_new_sum_90m":
             continue
         cands.append(name)
-    if len(cands) > 1 and (inc or exc):
-        cands = [c for c in cands if FEATURES[c]["inc"] == inc] or cands
+    # The desk names the current-event inclusion and the shared key exactly (RL §1.7: "exactly one keyword
+    # fits"). A candidate that contradicts what the text says is a DIFFERENT, undefined feature: drop it,
+    # so the leaf goes to the LLM instead of being linked confidently to the wrong keyword.
+    if inc or exc:
+        want_inc = inc and not exc
+        cands = [c for c in cands if FEATURES[c]["inc"] == want_inc]
+    stated = set(key_hint)
+    if "card" in stated and not re.search(r"\b(?:same|this|that|the|their|a|customer's) card\b(?!\s+payments?)", low):
+        stated.discard("card")          # "card payments" names the event kind, not the card key
+    if stated:
+        cands = [c for c in cands if FEATURES[c]["key"] in stated]
     if len(cands) > 1 and key_hint:
         narrowed = [c for c in cands if FEATURES[c]["key"] in key_hint]
         if len(narrowed) >= 1:

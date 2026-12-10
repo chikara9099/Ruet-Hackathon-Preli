@@ -29,6 +29,7 @@ def err(code: str, status: int = 400) -> tuple[int, dict]:
 class Engine:
     def __init__(self):
         self.sessions: dict[str, Session] = {}
+        self._bg: set[asyncio.Task] = set()      # strong refs to background pumps (asyncio keeps only weak ones)
 
     # ------------------------------------------------------------------ entry
     async def handle(self, body) -> tuple[int, dict]:
@@ -70,10 +71,17 @@ class Engine:
         elif typ == "RULES_UPDATE":
             s.compile_tasks[seq] = asyncio.ensure_future(compile_ruleset(body["rules"]))
         self._schedule_gap(s)          # before waiting for the lock: give-ups must not wait for a slow compile
-        await self._pump(s)
+        # Pump in the background: this request answers as soon as ITS event is processed, not after every
+        # later buffered event (e.g. a slow RULES_UPDATE compile) that the same pump goes on to process.
+        self._spawn_pump(s)
         return await asyncio.shield(p.future)
 
     # ------------------------------------------------------------------ ordering
+    def _spawn_pump(self, s: Session) -> None:
+        task = asyncio.ensure_future(self._pump(s))
+        self._bg.add(task)
+        task.add_done_callback(self._bg.discard)
+
     async def _pump(self, s: Session) -> None:
         async with s.lock:
             while True:
@@ -133,7 +141,7 @@ class Engine:
                 s.giveup_below = max(s.giveup_below, hi)
                 metrics.GAP_GIVEUPS.inc(hi - m)
                 log.info("session %s: gave up seq %s..%s", s.session_id, m, hi - 1)
-                asyncio.ensure_future(self._pump(s))
+                self._spawn_pump(s)
         finally:
             s.gap_task = None
 

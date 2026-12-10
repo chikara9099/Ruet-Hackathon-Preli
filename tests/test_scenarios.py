@@ -302,3 +302,43 @@ def test_giveup_not_blocked_by_slow_compile(monkeypatch):
             assert r_late == (409, {"error": "STALE_SEQ"})
             assert r_after[1]["balance_after"] == 100000 - 200
     run(go())
+
+
+def test_earlier_event_not_blocked_by_later_compile(monkeypatch):
+    """The request that fills a gap answers when ITS event is done, not after the later events it unblocks."""
+    import app.sequencer as sq
+    real = sq.compile_ruleset
+
+    async def slow(rs):
+        if rs.get("version") == "SLOW":
+            await asyncio.sleep(2.0)
+        return await real(rs)
+    monkeypatch.setattr(sq, "compile_ruleset", slow)
+
+    async def go():
+        async with make_client() as c:
+            n = Night([], gap_ms=1500)
+            await post(c, n.start)
+            login = n.ev("LOGIN", 1, customer=n.cust(), device_id="D-1", geo="Dhaka", success=True)
+            upd = n.ev("RULES_UPDATE", 2, rules={"version": "SLOW", "default": {"decision": "APPROVE", "reason": "NONE"}, "rules": []})
+            t_upd = asyncio.ensure_future(post(c, upd))          # seq 3 first: buffered behind the missing seq 2
+            await asyncio.sleep(0.05)
+            loop = asyncio.get_running_loop()
+            t0 = loop.time()
+            st, b = await post(c, login)
+            assert (st, b["decision"]) == (200, "ACK")
+            assert loop.time() - t0 < 0.5                       # not the 2 s compile of seq 3
+            assert (await t_upd)[1]["decision"] == "ACK"
+    run(go())
+
+
+def test_account_fields_on_non_money_event_are_ignored():
+    async def go():
+        async with make_client() as c:
+            n = Night([])
+            await post(c, n.start)
+            for extra in ({"account_id": "A-999", "amount": 5}, {"account_id": ["x"], "amount": 5}):
+                e = n.ev("LOGIN", 1, customer=n.cust(), device_id="D-1", geo="Dhaka", success=True, **extra)
+                st, b = await post(c, e)
+                assert (st, b["decision"]) == (200, "ACK"), (extra, st, b)
+    run(go())

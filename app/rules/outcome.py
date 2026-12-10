@@ -31,9 +31,13 @@ _HOLD_VERB = re.compile(r"\b(these|the following|they|both of them|all of them|c
 def normalize(text: str) -> str:
     t = text.replace("’", "'").replace("‘", "'")
     t = t.replace("“", '"').replace("”", '"')
-    t = re.sub(r"\s+", " ", t).strip()
-    # "all of these hold:" uses 'hold' as a verb, not as the HOLD decision
-    return _HOLD_VERB.sub(lambda m: f"{m.group(1)} {m.group(2) or ''}are true", t)
+    # Quoted values are exact (RL §1.7: case, spacing and Bangla kept): only rewrite text OUTSIDE quotes.
+    parts = re.split(r'("[^"]*")', t)
+    for i in range(0, len(parts), 2):
+        p = re.sub(r"\s+", " ", parts[i])
+        # "all of these hold:" uses 'hold' as a verb, not as the HOLD decision
+        parts[i] = _HOLD_VERB.sub(lambda m: f"{m.group(1)} {m.group(2) or ''}are true", p)
+    return "".join(parts).strip()
 
 
 def strip_quotes(text: str) -> str:
