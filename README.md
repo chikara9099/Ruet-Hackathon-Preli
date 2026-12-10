@@ -54,6 +54,21 @@ python tools/replay.py tests/fixtures/night0.json --url http://localhost:8000
 
 Cost estimate: about 6k prompt tokens per call × 3 samples × maybe 100 unique rule texts over the evaluation comes to **under $0.25 on Luna**, or about $4 if everything ran on Sol. The cache means each text is paid for once.
 
+## Monitoring (Prometheus + Grafana)
+- The app serves Prometheus metrics at `GET /metrics`. If `NW_METRICS_TOKEN` is set, it needs `?token=` or a `Bearer` header.
+  Metrics: requests/latency per event type, decisions, error codes, rule compiles by source (parser / llm / cache / none),
+  OpenAI call latency and outcomes, ruleset compile time, gap give-ups, sessions, buffered events, process CPU/RSS (Linux).
+- To run the dashboard locally against the live site: `docker compose -f deploy/monitoring/docker-compose.yml up -d`, then open
+  http://localhost:3000. The **Night Watch** dashboard is provisioned, and Prometheus is on http://localhost:19090.
+  Against a local app on :8766: prefix the command with `PROM_CONFIG=prometheus.local.yml`.
+
+## Test tooling
+| Tool | What it does |
+|---|---|
+| `tools/replay.py NIGHT.json --url U --copies N` | replays a night N times concurrently and diffs every graded field |
+| `tools/make_nights.py --corpus tests/fixtures/llm_corpus.json` | generates random nights; the expected answers come from an **oracle** (our engine + ground-truth rule compilation), so a replay against a live server measures its English→rule compilation end to end |
+| `tools/llm_eval.py` | parser/LLM accuracy and latency on the corpus, plus paraphrase generation |
+
 ## Layout
 ```
 app/main.py          FastAPI app; parses the raw body itself (never lets FastAPI emit 422)

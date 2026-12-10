@@ -1,0 +1,2397 @@
+{
+ "night": "GEN-01",
+ "path": "main",
+ "waves": [
+  {
+   "kind": "ooo",
+   "order": [
+    30,
+    29
+   ]
+  },
+  {
+   "kind": "ooo",
+   "order": [
+    37,
+    36
+   ]
+  }
+ ],
+ "deliveries": [
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 1,
+    "type": "SESSION_START",
+    "ts": "2026-12-10T23:30:00+06:00",
+    "received_at": "2026-12-10T23:30:00+06:00",
+    "config": {
+     "night_start": "2026-12-10T23:30:00+06:00",
+     "night_end": "2026-12-11T04:00:00+06:00",
+     "hold_capacity_per_hour": 3,
+     "gap_timeout_ms": 1500,
+     "accounts": [
+      {
+       "account_id": "A-1",
+       "customer_id": "C-1",
+       "balance": 150000
+      },
+      {
+       "account_id": "A-2",
+       "customer_id": "C-2",
+       "balance": 120000
+      },
+      {
+       "account_id": "A-3",
+       "customer_id": "C-3",
+       "balance": 40000
+      },
+      {
+       "account_id": "A-4",
+       "customer_id": "C-4",
+       "balance": 900000
+      }
+     ],
+     "rules": {
+      "version": "G1",
+      "default": {
+       "decision": "APPROVE",
+       "reason": "NONE"
+      },
+      "rules": [
+       {
+        "id": "L-06",
+        "priority": 10,
+        "enabled": true,
+        "text": "If the memo on the account's most recent earlier transfer or MFS cash-out contains any of these, ignoring case: \"urgent\", \"জরুরি\" or \"OTP\", hold it as a social engineering scam and keep checking the rest."
+       },
+       {
+        "id": "L-07",
+        "priority": 20,
+        "enabled": true,
+        "text": "If the largest card payment on the same card in the 120 minutes before this one, counting this one too, is at least 20000 and there were 2 or more card payments with that card in the 15 minutes before this one, decline it as card testing and don't check any further rules."
+       },
+       {
+        "id": "L-08",
+        "priority": 30,
+        "enabled": true,
+        "text": "Hold it as card testing and keep checking the rest when the number of card payments of at most 100 Taka on the same card in the 10 minutes before this one is 3 or more."
+       },
+       {
+        "id": "L-09",
+        "priority": 40,
+        "enabled": true,
+        "text": "If 2 or more different customers logged in on or sent transfers from this same device in the 60 minutes before this event, hold it for the analysts as mule activity and keep checking the rest."
+       },
+       {
+        "id": "L-10",
+        "priority": 50,
+        "enabled": true,
+        "text": "If the total of the amounts this account sent in transfers to payees it had never paid before, in the 90 minutes before this one, is at least 60000 Taka, decline it as mule activity, freeze the account, and don't check any further rules."
+       }
+      ]
+     }
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 2,
+    "type": "LOGIN",
+    "ts": "2026-12-10T23:35:00+06:00",
+    "received_at": "2026-12-10T23:35:00+06:00",
+    "customer": {
+     "id": "C-3",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "avg_monthly_out": 0,
+     "home_geo": "Khulna",
+     "account_age_days": 12,
+     "last_active_days": 0
+    },
+    "device_id": "D-3",
+    "geo": "Khulna",
+    "success": false
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 3,
+    "type": "LOGIN",
+    "ts": "2026-12-10T23:37:45+06:00",
+    "received_at": "2026-12-10T23:37:45+06:00",
+    "customer": {
+     "id": "C-3",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "avg_monthly_out": 0,
+     "home_geo": "Khulna",
+     "account_age_days": 12,
+     "last_active_days": 0
+    },
+    "device_id": "D-3",
+    "geo": "Dhaka",
+    "success": false
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 4,
+    "type": "PASSWORD_RESET",
+    "ts": "2026-12-10T23:39:24+06:00",
+    "received_at": "2026-12-10T23:39:24+06:00",
+    "customer": {
+     "id": "C-3",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "avg_monthly_out": 0,
+     "home_geo": "Khulna",
+     "account_age_days": 12,
+     "last_active_days": 0
+    },
+    "device_id": "D-3",
+    "method": "SMS_OTP"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 5,
+    "type": "LOGIN",
+    "ts": "2026-12-10T23:43:01+06:00",
+    "received_at": "2026-12-10T23:43:01+06:00",
+    "customer": {
+     "id": "C-3",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "avg_monthly_out": 0,
+     "home_geo": "Khulna",
+     "account_age_days": 12,
+     "last_active_days": 0
+    },
+    "device_id": "D-3",
+    "geo": "Khulna",
+    "success": true
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 6,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T23:45:56+06:00",
+    "received_at": "2026-12-10T23:45:56+06:00",
+    "customer": {
+     "id": "C-3",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "avg_monthly_out": 0,
+     "home_geo": "Khulna",
+     "account_age_days": 12,
+     "last_active_days": 0
+    },
+    "account_id": "A-3",
+    "amount": 40000,
+    "rail": "INTERNAL",
+    "device_id": "D-3",
+    "geo": "Rajshahi",
+    "counterparty": {
+     "account_id": "A-2",
+     "bank": "Byte City Bank",
+     "name": "Payee A-2",
+     "first_seen": null
+    },
+    "memo": null
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 0,
+    "facts": {
+     "f.last_out_memo": null,
+     "f.card_max_120m": null,
+     "f.card_txn_15m": null,
+     "f.small_card_10m": null,
+     "f.dev_people_60m": 1,
+     "f.out_new_sum_90m": 0
+    },
+    "explanation": "APPROVE by default (NONE); facts: f.last_out_memo=null, f.card_max_120m=null, f.card_txn_15m=null, f.small_card_10m=null, f.dev_people_60m=1, f.out_new_sum_90m=0."
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 7,
+    "type": "BENEFICIARY_ADD",
+    "ts": "2026-12-10T23:52:04+06:00",
+    "received_at": "2026-12-10T23:52:04+06:00",
+    "customer": {
+     "id": "C-2",
+     "segment": "ELDERLY",
+     "age_band": "60+",
+     "avg_monthly_out": 15000,
+     "home_geo": "Dhaka",
+     "account_age_days": 3000,
+     "last_active_days": 400
+    },
+    "beneficiary": {
+     "account_id": "X-7",
+     "bank": "Other Bank",
+     "name": "New"
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 8,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T23:57:37+06:00",
+    "received_at": "2026-12-10T23:57:37+06:00",
+    "customer": {
+     "id": "C-2",
+     "segment": "ELDERLY",
+     "age_band": "60+",
+     "avg_monthly_out": 15000,
+     "home_geo": "Dhaka",
+     "account_age_days": 3000,
+     "last_active_days": 400
+    },
+    "account_id": "A-2",
+    "amount": 60000,
+    "rail": "NPSB",
+    "device_id": "D-2",
+    "geo": "Rajshahi",
+    "counterparty": {
+     "account_id": "X-7",
+     "bank": "Other Bank",
+     "name": "Payee X-7",
+     "first_seen": null
+    },
+    "memo": "gift"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 100000,
+    "facts": {
+     "f.last_out_memo": null,
+     "f.card_max_120m": null,
+     "f.card_txn_15m": null,
+     "f.small_card_10m": null,
+     "f.dev_people_60m": 0,
+     "f.out_new_sum_90m": 0
+    },
+    "explanation": "APPROVE by default (NONE); facts: f.last_out_memo=null, f.card_max_120m=null, f.card_txn_15m=null, f.small_card_10m=null, f.dev_people_60m=0, f.out_new_sum_90m=0."
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 9,
+    "type": "BILL_PAY",
+    "ts": "2026-12-11T00:01:55+06:00",
+    "received_at": "2026-12-11T00:01:55+06:00",
+    "customer": {
+     "id": "C-2",
+     "segment": "ELDERLY",
+     "age_band": "60+",
+     "avg_monthly_out": 15000,
+     "home_geo": "Dhaka",
+     "account_age_days": 3000,
+     "last_active_days": 400
+    },
+    "account_id": "A-2",
+    "amount": 800,
+    "biller_category": "WATER"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "L-10"
+    ],
+    "actions": [
+     {
+      "type": "FREEZE",
+      "account_id": "A-2"
+     }
+    ],
+    "balance_after": 100000,
+    "facts": {
+     "f.last_out_memo": "gift",
+     "f.card_max_120m": null,
+     "f.card_txn_15m": null,
+     "f.small_card_10m": null,
+     "f.dev_people_60m": null,
+     "f.out_new_sum_90m": 60000
+    },
+    "explanation": "DECLINE by L-10 (MULE_ACTIVITY); facts: f.last_out_memo=gift, f.card_max_120m=null, f.card_txn_15m=null, f.small_card_10m=null, f.dev_people_60m=null, f.out_new_sum_90m=60000."
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 10,
+    "type": "LOGIN",
+    "ts": "2026-12-11T00:02:07+06:00",
+    "received_at": "2026-12-11T00:02:07+06:00",
+    "customer": {
+     "id": "C-2",
+     "segment": "ELDERLY",
+     "age_band": "60+",
+     "avg_monthly_out": 15000,
+     "home_geo": "Dhaka",
+     "account_age_days": 3000,
+     "last_active_days": 400
+    },
+    "device_id": "D-shared",
+    "geo": "Dhaka",
+    "success": false
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 11,
+    "type": "LOGIN",
+    "ts": "2026-12-11T00:04:47+06:00",
+    "received_at": "2026-12-11T00:04:47+06:00",
+    "customer": {
+     "id": "C-2",
+     "segment": "ELDERLY",
+     "age_band": "60+",
+     "avg_monthly_out": 15000,
+     "home_geo": "Dhaka",
+     "account_age_days": 3000,
+     "last_active_days": 400
+    },
+    "device_id": "D-shared",
+    "geo": "Dhaka",
+    "success": false
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 12,
+    "type": "DEVICE_CHANGE",
+    "ts": "2026-12-11T00:07:29+06:00",
+    "received_at": "2026-12-11T00:07:29+06:00",
+    "customer": {
+     "id": "C-2",
+     "segment": "ELDERLY",
+     "age_band": "60+",
+     "avg_monthly_out": 15000,
+     "home_geo": "Dhaka",
+     "account_age_days": 3000,
+     "last_active_days": 400
+    },
+    "old_device_id": "D-2",
+    "new_device_id": "D-evil"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 13,
+    "type": "LOGIN",
+    "ts": "2026-12-11T00:08:24+06:00",
+    "received_at": "2026-12-11T00:08:24+06:00",
+    "customer": {
+     "id": "C-2",
+     "segment": "ELDERLY",
+     "age_band": "60+",
+     "avg_monthly_out": 15000,
+     "home_geo": "Dhaka",
+     "account_age_days": 3000,
+     "last_active_days": 400
+    },
+    "device_id": "D-shared",
+    "geo": "Sylhet",
+    "success": true
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 14,
+    "type": "TRANSFER",
+    "ts": "2026-12-11T00:10:15+06:00",
+    "received_at": "2026-12-11T00:10:15+06:00",
+    "customer": {
+     "id": "C-2",
+     "segment": "ELDERLY",
+     "age_band": "60+",
+     "avg_monthly_out": 15000,
+     "home_geo": "Dhaka",
+     "account_age_days": 3000,
+     "last_active_days": 400
+    },
+    "account_id": "A-2",
+    "amount": 75000,
+    "rail": "BEFTN",
+    "device_id": "D-shared",
+    "geo": "Chattogram",
+    "counterparty": {
+     "account_id": "X-3",
+     "bank": "Other Bank",
+     "name": "Payee X-3",
+     "first_seen": null
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "ACCOUNT_FROZEN"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 100000,
+    "facts": {},
+    "explanation": "DECLINE: account A-2 is frozen."
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 15,
+    "type": "TRANSFER",
+    "ts": "2026-12-11T00:11:05+06:00",
+    "received_at": "2026-12-11T00:11:05+06:00",
+    "customer": {
+     "id": "C-3",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "avg_monthly_out": 0,
+     "home_geo": "Khulna",
+     "account_age_days": 12,
+     "last_active_days": 0
+    },
+    "account_id": "A-3",
+    "amount": 75000,
+    "rail": "NPSB",
+    "device_id": "D-3",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-mule",
+     "bank": "Other Bank",
+     "name": "Payee X-mule",
+     "first_seen": null
+    },
+    "memo": "OTP দিন"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 0,
+    "facts": {},
+    "explanation": "DECLINE: available balance 0 is lower than amount 75000."
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 16,
+    "type": "TRANSFER",
+    "ts": "2026-12-11T00:13:51+06:00",
+    "received_at": "2026-12-11T00:13:51+06:00",
+    "customer": {
+     "id": "C-2",
+     "segment": "ELDERLY",
+     "age_band": "60+",
+     "avg_monthly_out": 15000,
+     "home_geo": "Dhaka",
+     "account_age_days": 3000,
+     "last_active_days": 400
+    },
+    "account_id": "A-2",
+    "amount": 40000,
+    "rail": "NPSB",
+    "device_id": "D-2",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-mule",
+     "bank": "Other Bank",
+     "name": "Payee X-mule",
+     "first_seen": null
+    },
+    "memo": "invest bonus"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "ACCOUNT_FROZEN"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 100000,
+    "facts": {},
+    "explanation": "DECLINE: account A-2 is frozen."
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 17,
+    "type": "TRANSFER",
+    "ts": "2026-12-11T00:14:14+06:00",
+    "received_at": "2026-12-11T00:14:14+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 1460,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 5000,
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-mule",
+     "bank": "Other Bank",
+     "name": "Payee X-mule",
+     "first_seen": null
+    },
+    "memo": "urgent"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 145000,
+    "facts": {
+     "f.last_out_memo": null,
+     "f.card_max_120m": null,
+     "f.card_txn_15m": null,
+     "f.small_card_10m": null,
+     "f.dev_people_60m": 0,
+     "f.out_new_sum_90m": 0
+    },
+    "explanation": "APPROVE by default (NONE); facts: f.last_out_memo=null, f.card_max_120m=null, f.card_txn_15m=null, f.small_card_10m=null, f.dev_people_60m=0, f.out_new_sum_90m=0."
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 18,
+    "type": "TRANSFER",
+    "ts": "2026-12-11T00:16:21+06:00",
+    "received_at": "2026-12-11T00:16:21+06:00",
+    "customer": {
+     "id": "C-4",
+     "segment": "BUSINESS",
+     "age_band": "46-59",
+     "avg_monthly_out": 200000,
+     "home_geo": "Dhaka",
+     "account_age_days": 2000,
+     "last_active_days": 2
+    },
+    "account_id": "A-4",
+    "amount": 75000,
+    "rail": "NPSB",
+    "device_id": "D-4",
+    "geo": "Chattogram",
+    "counterparty": {
+     "account_id": "X-mule",
+     "bank": "Other Bank",
+     "name": "Payee X-mule",
+     "first_seen": null
+    },
+    "memo": "invest bonus"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 825000,
+    "facts": {
+     "f.last_out_memo": null,
+     "f.card_max_120m": null,
+     "f.card_txn_15m": null,
+     "f.small_card_10m": null,
+     "f.dev_people_60m": 0,
+     "f.out_new_sum_90m": 0
+    },
+    "explanation": "APPROVE by default (NONE); facts: f.last_out_memo=null, f.card_max_120m=null, f.card_txn_15m=null, f.small_card_10m=null, f.dev_people_60m=0, f.out_new_sum_90m=0."
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 19,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-11T00:17:22+06:00",
+    "received_at": "2026-12-11T00:17:22+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 1460,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 5000,
+    "agent_id": "AG-1",
+    "geo": "Khulna",
+    "memo": null
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "SOCIAL_ENGINEERING_SCAM"
+    ],
+    "matched_rules": [
+     "L-06"
+    ],
+    "actions": [],
+    "balance_after": 140000,
+    "facts": {
+     "f.last_out_memo": "urgent",
+     "f.card_max_120m": null,
+     "f.card_txn_15m": null,
+     "f.small_card_10m": null,
+     "f.dev_people_60m": null,
+     "f.out_new_sum_90m": 5000
+    },
+    "explanation": "HOLD by L-06 (SOCIAL_ENGINEERING_SCAM); facts: f.last_out_memo=urgent, f.card_max_120m=null, f.card_txn_15m=null, f.small_card_10m=null, f.dev_people_60m=null, f.out_new_sum_90m=5000."
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 20,
+    "type": "REMITTANCE_IN",
+    "ts": "2026-12-11T00:24:43+06:00",
+    "received_at": "2026-12-11T00:24:43+06:00",
+    "customer": {
+     "id": "C-4",
+     "segment": "BUSINESS",
+     "age_band": "46-59",
+     "avg_monthly_out": 200000,
+     "home_geo": "Dhaka",
+     "account_age_days": 2000,
+     "last_active_days": 2
+    },
+    "account_id": "A-4",
+    "amount": 30000,
+    "source_country": "AE"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 855000,
+    "facts": {},
+    "explanation": "APPROVE: REMITTANCE_IN of 30000 credited to A-4."
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 21,
+    "type": "LOGIN",
+    "ts": "2026-12-11T00:31:08+06:00",
+    "received_at": "2026-12-11T00:31:08+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 1460,
+     "last_active_days": 1
+    },
+    "device_id": "D-1",
+    "geo": "Rajshahi",
+    "success": false
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 22,
+    "type": "LOGIN",
+    "ts": "2026-12-11T00:33:34+06:00",
+    "received_at": "2026-12-11T00:33:34+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 1460,
+     "last_active_days": 1
+    },
+    "device_id": "D-1",
+    "geo": "Rajshahi",
+    "success": false
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 23,
+    "type": "LOGIN",
+    "ts": "2026-12-11T00:36:11+06:00",
+    "received_at": "2026-12-11T00:36:11+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 1460,
+     "last_active_days": 1
+    },
+    "device_id": "D-1",
+    "geo": "Chattogram",
+    "success": false
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 24,
+    "type": "PASSWORD_RESET",
+    "ts": "2026-12-11T00:37:50+06:00",
+    "received_at": "2026-12-11T00:37:50+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 1460,
+     "last_active_days": 1
+    },
+    "device_id": "D-1",
+    "method": "CALL_CENTER"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 25,
+    "type": "LOGIN",
+    "ts": "2026-12-11T00:41:13+06:00",
+    "received_at": "2026-12-11T00:41:13+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 1460,
+     "last_active_days": 1
+    },
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "success": true
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 26,
+    "type": "TRANSFER",
+    "ts": "2026-12-11T00:41:48+06:00",
+    "received_at": "2026-12-11T00:41:48+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 1460,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 500,
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Rajshahi",
+    "counterparty": {
+     "account_id": "X-2",
+     "bank": "Other Bank",
+     "name": "Payee X-2",
+     "first_seen": null
+    },
+    "memo": "OTP দিন"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 139500,
+    "facts": {
+     "f.last_out_memo": null,
+     "f.card_max_120m": null,
+     "f.card_txn_15m": null,
+     "f.small_card_10m": null,
+     "f.dev_people_60m": 1,
+     "f.out_new_sum_90m": 5000
+    },
+    "explanation": "APPROVE by default (NONE); facts: f.last_out_memo=null, f.card_max_120m=null, f.card_txn_15m=null, f.small_card_10m=null, f.dev_people_60m=1, f.out_new_sum_90m=5000."
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 27,
+    "type": "CARD_TXN",
+    "ts": "2026-12-11T00:43:38+06:00",
+    "received_at": "2026-12-11T00:43:38+06:00",
+    "customer": {
+     "id": "C-4",
+     "segment": "BUSINESS",
+     "age_band": "46-59",
+     "avg_monthly_out": 200000,
+     "home_geo": "Dhaka",
+     "account_age_days": 2000,
+     "last_active_days": 2
+    },
+    "account_id": "A-4",
+    "amount": 50,
+    "card_id": "K-4",
+    "merchant": {
+     "id": "M-1",
+     "category": "FUEL",
+     "country": "BD"
+    },
+    "entry_mode": "ONLINE"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "L-10"
+    ],
+    "actions": [
+     {
+      "type": "FREEZE",
+      "account_id": "A-4"
+     }
+    ],
+    "balance_after": 855000,
+    "facts": {
+     "f.last_out_memo": "invest bonus",
+     "f.card_max_120m": 50,
+     "f.card_txn_15m": 0,
+     "f.small_card_10m": 0,
+     "f.dev_people_60m": null,
+     "f.out_new_sum_90m": 75000
+    },
+    "explanation": "DECLINE by L-10 (MULE_ACTIVITY); facts: f.last_out_memo=invest bonus, f.card_max_120m=50, f.card_txn_15m=0, f.small_card_10m=0, f.dev_people_60m=null, f.out_new_sum_90m=75000."
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 28,
+    "type": "CARD_TXN",
+    "ts": "2026-12-11T00:43:40+06:00",
+    "received_at": "2026-12-11T00:43:40+06:00",
+    "customer": {
+     "id": "C-4",
+     "segment": "BUSINESS",
+     "age_band": "46-59",
+     "avg_monthly_out": 200000,
+     "home_geo": "Dhaka",
+     "account_age_days": 2000,
+     "last_active_days": 2
+    },
+    "account_id": "A-4",
+    "amount": 100,
+    "card_id": "K-4",
+    "merchant": {
+     "id": "M-3",
+     "category": "GROCERY",
+     "country": "US"
+    },
+    "entry_mode": "POS"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "ACCOUNT_FROZEN"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 855000,
+    "facts": {},
+    "explanation": "DECLINE: account A-4 is frozen."
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 29,
+    "type": "CARD_TXN",
+    "ts": "2026-12-11T00:43:49+06:00",
+    "received_at": "2026-12-11T00:43:49+06:00",
+    "customer": {
+     "id": "C-4",
+     "segment": "BUSINESS",
+     "age_band": "46-59",
+     "avg_monthly_out": 200000,
+     "home_geo": "Dhaka",
+     "account_age_days": 2000,
+     "last_active_days": 2
+    },
+    "account_id": "A-4",
+    "amount": 80,
+    "card_id": "K-4",
+    "merchant": {
+     "id": "M-2",
+     "category": "GAMING",
+     "country": "BD"
+    },
+    "entry_mode": "ONLINE"
+   },
+   "wave": "ooo",
+   "block": 0,
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "ACCOUNT_FROZEN"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 855000,
+    "facts": {},
+    "explanation": "DECLINE: account A-4 is frozen."
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 30,
+    "type": "RULES_UPDATE",
+    "ts": "2026-12-11T00:43:50+06:00",
+    "received_at": "2026-12-11T00:43:50+06:00",
+    "rules": {
+     "version": "G2",
+     "default": {
+      "decision": "APPROVE",
+      "reason": "NONE"
+     },
+     "rules": [
+      {
+       "id": "L-11",
+       "priority": 10,
+       "enabled": true,
+       "text": "If the customer made 3 or more MFS cash-outs in the 60 minutes before this one, hold it as mule activity and keep checking the rest."
+      },
+      {
+       "id": "L-12",
+       "priority": 20,
+       "enabled": true,
+       "text": "Decline it as an account takeover and keep checking the rest if there were at least 2 failed logins from the same device in the 30 minutes before this event."
+      },
+      {
+       "id": "L-13",
+       "priority": 30,
+       "enabled": true,
+       "text": "If fewer than 5 whole minutes have passed since the customer's last successful login and the customer's last failed login was 10 minutes ago or less, hold it as an account takeover and keep checking the rest."
+      },
+      {
+       "id": "L-14",
+       "priority": 40,
+       "enabled": true,
+       "text": "If less than 2 minutes have passed since the account's last outgoing payment (transfers, MFS cash-outs, card payments or bill payments) and the number of such outgoing payments from the same account in the 60 minutes before this one is more than 4, hold it as mule activity and keep checking the rest."
+      },
+      {
+       "id": "L-15",
+       "priority": 50,
+       "enabled": true,
+       "text": "If the customer's account was opened 30 days ago or less and the customer's average monthly outgoing amount is 0, hold it as mule activity and keep checking the rest."
+      }
+     ]
+    }
+   },
+   "wave": "ooo",
+   "block": 0,
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 31,
+    "type": "CARD_TXN",
+    "ts": "2026-12-11T00:44:34+06:00",
+    "received_at": "2026-12-11T00:44:34+06:00",
+    "customer": {
+     "id": "C-4",
+     "segment": "BUSINESS",
+     "age_band": "46-59",
+     "avg_monthly_out": 200000,
+     "home_geo": "Dhaka",
+     "account_age_days": 2000,
+     "last_active_days": 2
+    },
+    "account_id": "A-4",
+    "amount": 20000,
+    "card_id": "K-4",
+    "merchant": {
+     "id": "M-1",
+     "category": "FUEL",
+     "country": "BD"
+    },
+    "entry_mode": "POS"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "ACCOUNT_FROZEN"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 855000,
+    "facts": {},
+    "explanation": "DECLINE: account A-4 is frozen."
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 32,
+    "type": "LOGIN",
+    "ts": "2026-12-11T00:47:41+06:00",
+    "received_at": "2026-12-11T00:47:41+06:00",
+    "customer": {
+     "id": "C-2",
+     "segment": "ELDERLY",
+     "age_band": "60+",
+     "avg_monthly_out": 15000,
+     "home_geo": "Dhaka",
+     "account_age_days": 3000,
+     "last_active_days": 400
+    },
+    "device_id": "D-shared",
+    "geo": "Khulna",
+    "success": false
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 33,
+    "type": "PASSWORD_RESET",
+    "ts": "2026-12-11T00:48:58+06:00",
+    "received_at": "2026-12-11T00:48:58+06:00",
+    "customer": {
+     "id": "C-2",
+     "segment": "ELDERLY",
+     "age_band": "60+",
+     "avg_monthly_out": 15000,
+     "home_geo": "Dhaka",
+     "account_age_days": 3000,
+     "last_active_days": 400
+    },
+    "device_id": "D-shared",
+    "method": "SMS_OTP"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 34,
+    "type": "LOGIN",
+    "ts": "2026-12-11T00:50:11+06:00",
+    "received_at": "2026-12-11T00:50:11+06:00",
+    "customer": {
+     "id": "C-2",
+     "segment": "ELDERLY",
+     "age_band": "60+",
+     "avg_monthly_out": 15000,
+     "home_geo": "Dhaka",
+     "account_age_days": 3000,
+     "last_active_days": 400
+    },
+    "device_id": "D-shared",
+    "geo": "Rajshahi",
+    "success": true
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 35,
+    "type": "TRANSFER",
+    "ts": "2026-12-11T00:50:17+06:00",
+    "received_at": "2026-12-11T00:50:17+06:00",
+    "customer": {
+     "id": "C-2",
+     "segment": "ELDERLY",
+     "age_band": "60+",
+     "avg_monthly_out": 15000,
+     "home_geo": "Dhaka",
+     "account_age_days": 3000,
+     "last_active_days": 400
+    },
+    "account_id": "A-2",
+    "amount": 15000,
+    "rail": "BEFTN",
+    "device_id": "D-shared",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-4",
+     "bank": "Other Bank",
+     "name": "Payee X-4",
+     "first_seen": null
+    },
+    "memo": "invest bonus"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "ACCOUNT_FROZEN"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 100000,
+    "facts": {},
+    "explanation": "DECLINE: account A-2 is frozen."
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 36,
+    "type": "CARD_TXN",
+    "ts": "2026-12-11T00:51:38+06:00",
+    "received_at": "2026-12-11T00:51:38+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 1460,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 50,
+    "card_id": "K-1",
+    "merchant": {
+     "id": "M-2",
+     "category": "GAMING",
+     "country": "US"
+    },
+    "entry_mode": "POS"
+   },
+   "wave": "ooo",
+   "block": 1,
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 139450,
+    "facts": {
+     "f.cash_count_60m": 1,
+     "f.dev_fail_30m": null,
+     "f.mins_since_login": 10,
+     "f.mins_since_fail": 15,
+     "f.mins_since_out": 9,
+     "f.out_cnt_60m": 3
+    },
+    "explanation": "APPROVE by default (NONE); facts: f.cash_count_60m=1, f.dev_fail_30m=null, f.mins_since_login=10, f.mins_since_fail=15, f.mins_since_out=9, f.out_cnt_60m=3."
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 37,
+    "type": "CARD_TXN",
+    "ts": "2026-12-11T00:53:25+06:00",
+    "received_at": "2026-12-11T00:53:25+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 1460,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 80,
+    "card_id": "K-1",
+    "merchant": {
+     "id": "M-2",
+     "category": "CRYPTO",
+     "country": "SG"
+    },
+    "entry_mode": "POS"
+   },
+   "wave": "ooo",
+   "block": 1,
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 139370,
+    "facts": {
+     "f.cash_count_60m": 1,
+     "f.dev_fail_30m": null,
+     "f.mins_since_login": 12,
+     "f.mins_since_fail": 17,
+     "f.mins_since_out": 1,
+     "f.out_cnt_60m": 4
+    },
+    "explanation": "APPROVE by default (NONE); facts: f.cash_count_60m=1, f.dev_fail_30m=null, f.mins_since_login=12, f.mins_since_fail=17, f.mins_since_out=1, f.out_cnt_60m=4."
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 38,
+    "type": "CARD_TXN",
+    "ts": "2026-12-11T00:54:59+06:00",
+    "received_at": "2026-12-11T00:54:59+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 1460,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 100,
+    "card_id": "K-1",
+    "merchant": {
+     "id": "M-1",
+     "category": "GAMING",
+     "country": "BD"
+    },
+    "entry_mode": "ONLINE"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "L-14"
+    ],
+    "actions": [],
+    "balance_after": 139270,
+    "facts": {
+     "f.cash_count_60m": 1,
+     "f.dev_fail_30m": null,
+     "f.mins_since_login": 13,
+     "f.mins_since_fail": 18,
+     "f.mins_since_out": 1,
+     "f.out_cnt_60m": 5
+    },
+    "explanation": "HOLD by L-14 (MULE_ACTIVITY); facts: f.cash_count_60m=1, f.dev_fail_30m=null, f.mins_since_login=13, f.mins_since_fail=18, f.mins_since_out=1, f.out_cnt_60m=5."
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 39,
+    "type": "CARD_TXN",
+    "ts": "2026-12-11T00:55:51+06:00",
+    "received_at": "2026-12-11T00:55:51+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 1460,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 100,
+    "card_id": "K-1",
+    "merchant": {
+     "id": "M-3",
+     "category": "GROCERY",
+     "country": "BD"
+    },
+    "entry_mode": "ONLINE"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "L-14"
+    ],
+    "actions": [],
+    "balance_after": 139170,
+    "facts": {
+     "f.cash_count_60m": 1,
+     "f.dev_fail_30m": null,
+     "f.mins_since_login": 14,
+     "f.mins_since_fail": 19,
+     "f.mins_since_out": 0,
+     "f.out_cnt_60m": 6
+    },
+    "explanation": "HOLD by L-14 (MULE_ACTIVITY); facts: f.cash_count_60m=1, f.dev_fail_30m=null, f.mins_since_login=14, f.mins_since_fail=19, f.mins_since_out=0, f.out_cnt_60m=6."
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 40,
+    "type": "CARD_TXN",
+    "ts": "2026-12-11T00:56:31+06:00",
+    "received_at": "2026-12-11T00:56:31+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 1460,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 20000,
+    "card_id": "K-1",
+    "merchant": {
+     "id": "M-2",
+     "category": "GAMING",
+     "country": "SG"
+    },
+    "entry_mode": "POS"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "HOLD_CAPACITY_EXCEEDED"
+    ],
+    "matched_rules": [
+     "L-14"
+    ],
+    "actions": [],
+    "balance_after": 119170,
+    "facts": {
+     "f.cash_count_60m": 1,
+     "f.dev_fail_30m": null,
+     "f.mins_since_login": 15,
+     "f.mins_since_fail": 20,
+     "f.mins_since_out": 0,
+     "f.out_cnt_60m": 7
+    },
+    "explanation": "APPROVE: rules said HOLD (L-14) but this hour's analyst capacity is used up. facts: f.cash_count_60m=1, f.dev_fail_30m=null, f.mins_since_login=15, f.mins_since_fail=20, f.mins_since_out=0, f.out_cnt_60m=7"
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 41,
+    "type": "LOGIN",
+    "ts": "2026-12-11T00:59:51+06:00",
+    "received_at": "2026-12-11T00:59:51+06:00",
+    "customer": {
+     "id": "C-3",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "avg_monthly_out": 0,
+     "home_geo": "Khulna",
+     "account_age_days": 12,
+     "last_active_days": 0
+    },
+    "device_id": "D-shared",
+    "geo": "Khulna",
+    "success": false
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 42,
+    "type": "LOGIN",
+    "ts": "2026-12-11T01:01:00+06:00",
+    "received_at": "2026-12-11T01:01:00+06:00",
+    "customer": {
+     "id": "C-3",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "avg_monthly_out": 0,
+     "home_geo": "Khulna",
+     "account_age_days": 12,
+     "last_active_days": 0
+    },
+    "device_id": "D-shared",
+    "geo": "Dhaka",
+    "success": false
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 43,
+    "type": "SIM_SWAP",
+    "ts": "2026-12-11T01:02:23+06:00",
+    "received_at": "2026-12-11T01:02:23+06:00",
+    "customer": {
+     "id": "C-3",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "avg_monthly_out": 0,
+     "home_geo": "Khulna",
+     "account_age_days": 12,
+     "last_active_days": 0
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 44,
+    "type": "LOGIN",
+    "ts": "2026-12-11T01:03:14+06:00",
+    "received_at": "2026-12-11T01:03:14+06:00",
+    "customer": {
+     "id": "C-3",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "avg_monthly_out": 0,
+     "home_geo": "Khulna",
+     "account_age_days": 12,
+     "last_active_days": 0
+    },
+    "device_id": "D-shared",
+    "geo": "Chattogram",
+    "success": true
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 45,
+    "type": "TRANSFER",
+    "ts": "2026-12-11T01:05:43+06:00",
+    "received_at": "2026-12-11T01:05:43+06:00",
+    "customer": {
+     "id": "C-3",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "avg_monthly_out": 0,
+     "home_geo": "Khulna",
+     "account_age_days": 12,
+     "last_active_days": 0
+    },
+    "account_id": "A-3",
+    "amount": 9999,
+    "rail": "BEFTN",
+    "device_id": "D-shared",
+    "geo": "Rajshahi",
+    "counterparty": {
+     "account_id": "X-3",
+     "bank": "Other Bank",
+     "name": "Payee X-3",
+     "first_seen": null
+    },
+    "memo": "invest bonus"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 0,
+    "facts": {},
+    "explanation": "DECLINE: available balance 0 is lower than amount 9999."
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 46,
+    "type": "CARD_TXN",
+    "ts": "2026-12-11T01:08:11+06:00",
+    "received_at": "2026-12-11T01:08:11+06:00",
+    "customer": {
+     "id": "C-3",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "avg_monthly_out": 0,
+     "home_geo": "Khulna",
+     "account_age_days": 12,
+     "last_active_days": 0
+    },
+    "account_id": "A-3",
+    "amount": 100,
+    "card_id": "K-3",
+    "merchant": {
+     "id": "M-1",
+     "category": "GAMING",
+     "country": "US"
+    },
+    "entry_mode": "ONLINE"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 0,
+    "facts": {},
+    "explanation": "DECLINE: available balance 0 is lower than amount 100."
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 47,
+    "type": "CARD_TXN",
+    "ts": "2026-12-11T01:08:25+06:00",
+    "received_at": "2026-12-11T01:08:25+06:00",
+    "customer": {
+     "id": "C-3",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "avg_monthly_out": 0,
+     "home_geo": "Khulna",
+     "account_age_days": 12,
+     "last_active_days": 0
+    },
+    "account_id": "A-3",
+    "amount": 50,
+    "card_id": "K-3",
+    "merchant": {
+     "id": "M-1",
+     "category": "GAMING",
+     "country": "US"
+    },
+    "entry_mode": "POS"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 0,
+    "facts": {},
+    "explanation": "DECLINE: available balance 0 is lower than amount 50."
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 48,
+    "type": "CARD_TXN",
+    "ts": "2026-12-11T01:10:24+06:00",
+    "received_at": "2026-12-11T01:10:24+06:00",
+    "customer": {
+     "id": "C-3",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "avg_monthly_out": 0,
+     "home_geo": "Khulna",
+     "account_age_days": 12,
+     "last_active_days": 0
+    },
+    "account_id": "A-3",
+    "amount": 100,
+    "card_id": "K-3",
+    "merchant": {
+     "id": "M-1",
+     "category": "CRYPTO",
+     "country": "BD"
+    },
+    "entry_mode": "POS"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 0,
+    "facts": {},
+    "explanation": "DECLINE: available balance 0 is lower than amount 100."
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 49,
+    "type": "CARD_TXN",
+    "ts": "2026-12-11T01:10:31+06:00",
+    "received_at": "2026-12-11T01:10:31+06:00",
+    "customer": {
+     "id": "C-3",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "avg_monthly_out": 0,
+     "home_geo": "Khulna",
+     "account_age_days": 12,
+     "last_active_days": 0
+    },
+    "account_id": "A-3",
+    "amount": 80,
+    "card_id": "K-3",
+    "merchant": {
+     "id": "M-2",
+     "category": "CRYPTO",
+     "country": "BD"
+    },
+    "entry_mode": "ONLINE"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 0,
+    "facts": {},
+    "explanation": "DECLINE: available balance 0 is lower than amount 80."
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 50,
+    "type": "CARD_TXN",
+    "ts": "2026-12-11T01:11:35+06:00",
+    "received_at": "2026-12-11T01:11:35+06:00",
+    "customer": {
+     "id": "C-3",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "avg_monthly_out": 0,
+     "home_geo": "Khulna",
+     "account_age_days": 12,
+     "last_active_days": 0
+    },
+    "account_id": "A-3",
+    "amount": 25000,
+    "card_id": "K-3",
+    "merchant": {
+     "id": "M-3",
+     "category": "FUEL",
+     "country": "SG"
+    },
+    "entry_mode": "POS"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 0,
+    "facts": {},
+    "explanation": "DECLINE: available balance 0 is lower than amount 25000."
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 51,
+    "type": "LOGIN",
+    "ts": "2026-12-11T01:16:17+06:00",
+    "received_at": "2026-12-11T01:16:17+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 1460,
+     "last_active_days": 1
+    },
+    "device_id": "D-shared",
+    "geo": "Dhaka",
+    "success": false
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 52,
+    "type": "LOGIN",
+    "ts": "2026-12-11T01:17:24+06:00",
+    "received_at": "2026-12-11T01:17:24+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 1460,
+     "last_active_days": 1
+    },
+    "device_id": "D-shared",
+    "geo": "Rajshahi",
+    "success": false
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 53,
+    "type": "SIM_SWAP",
+    "ts": "2026-12-11T01:19:09+06:00",
+    "received_at": "2026-12-11T01:19:09+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 1460,
+     "last_active_days": 1
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 54,
+    "type": "LOGIN",
+    "ts": "2026-12-11T01:22:40+06:00",
+    "received_at": "2026-12-11T01:22:40+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 1460,
+     "last_active_days": 1
+    },
+    "device_id": "D-shared",
+    "geo": "Rajshahi",
+    "success": true
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 55,
+    "type": "TRANSFER",
+    "ts": "2026-12-11T01:23:03+06:00",
+    "received_at": "2026-12-11T01:23:03+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 1460,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 15000,
+    "rail": "NPSB",
+    "device_id": "D-shared",
+    "geo": "Khulna",
+    "counterparty": {
+     "account_id": "X-1",
+     "bank": "Other Bank",
+     "name": "Payee X-1",
+     "first_seen": null
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "ACCOUNT_TAKEOVER"
+    ],
+    "matched_rules": [
+     "L-12",
+     "L-13"
+    ],
+    "actions": [],
+    "balance_after": 119170,
+    "facts": {
+     "f.cash_count_60m": 0,
+     "f.dev_fail_30m": 4,
+     "f.mins_since_login": 0,
+     "f.mins_since_fail": 5,
+     "f.mins_since_out": 26,
+     "f.out_cnt_60m": 6
+    },
+    "explanation": "DECLINE by L-12, L-13 (ACCOUNT_TAKEOVER); facts: f.cash_count_60m=0, f.dev_fail_30m=4, f.mins_since_login=0, f.mins_since_fail=5, f.mins_since_out=26, f.out_cnt_60m=6."
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 56,
+    "type": "TRANSFER",
+    "ts": "2026-12-11T01:27:57+06:00",
+    "received_at": "2026-12-11T01:27:57+06:00",
+    "customer": {
+     "id": "C-3",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "avg_monthly_out": 0,
+     "home_geo": "Khulna",
+     "account_age_days": 12,
+     "last_active_days": 0
+    },
+    "account_id": "A-3",
+    "amount": 25000,
+    "rail": "NPSB",
+    "device_id": "D-3",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-mule",
+     "bank": "Other Bank",
+     "name": "Payee X-mule",
+     "first_seen": null
+    },
+    "memo": "gift"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 0,
+    "facts": {},
+    "explanation": "DECLINE: available balance 0 is lower than amount 25000."
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 57,
+    "type": "TRANSFER",
+    "ts": "2026-12-11T01:28:38+06:00",
+    "received_at": "2026-12-11T01:28:38+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 1460,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 900,
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Rajshahi",
+    "counterparty": {
+     "account_id": "X-mule",
+     "bank": "Other Bank",
+     "name": "Payee X-mule",
+     "first_seen": null
+    },
+    "memo": null
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 118270,
+    "facts": {
+     "f.cash_count_60m": 0,
+     "f.dev_fail_30m": 0,
+     "f.mins_since_login": 5,
+     "f.mins_since_fail": 11,
+     "f.mins_since_out": 5,
+     "f.out_cnt_60m": 7
+    },
+    "explanation": "APPROVE by default (NONE); facts: f.cash_count_60m=0, f.dev_fail_30m=0, f.mins_since_login=5, f.mins_since_fail=11, f.mins_since_out=5, f.out_cnt_60m=7."
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 58,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-11T01:29:54+06:00",
+    "received_at": "2026-12-11T01:29:54+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 1460,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 2000,
+    "agent_id": "AG-1",
+    "geo": "Dhaka",
+    "memo": "OTP দিন"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "L-14"
+    ],
+    "actions": [],
+    "balance_after": 116270,
+    "facts": {
+     "f.cash_count_60m": 0,
+     "f.dev_fail_30m": null,
+     "f.mins_since_login": 7,
+     "f.mins_since_fail": 12,
+     "f.mins_since_out": 1,
+     "f.out_cnt_60m": 8
+    },
+    "explanation": "HOLD by L-14 (MULE_ACTIVITY); facts: f.cash_count_60m=0, f.dev_fail_30m=null, f.mins_since_login=7, f.mins_since_fail=12, f.mins_since_out=1, f.out_cnt_60m=8."
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 59,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-11T01:29:59+06:00",
+    "received_at": "2026-12-11T01:29:59+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 1460,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 5000,
+    "agent_id": "AG-3",
+    "geo": "Khulna",
+    "memo": "gift"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "L-14"
+    ],
+    "actions": [],
+    "balance_after": 111270,
+    "facts": {
+     "f.cash_count_60m": 1,
+     "f.dev_fail_30m": null,
+     "f.mins_since_login": 7,
+     "f.mins_since_fail": 12,
+     "f.mins_since_out": 0,
+     "f.out_cnt_60m": 9
+    },
+    "explanation": "HOLD by L-14 (MULE_ACTIVITY); facts: f.cash_count_60m=1, f.dev_fail_30m=null, f.mins_since_login=7, f.mins_since_fail=12, f.mins_since_out=0, f.out_cnt_60m=9."
+   }
+  },
+  {
+   "event": {
+    "session_id": "GEN-01",
+    "seq": 60,
+    "type": "SESSION_END",
+    "ts": "2026-12-11T01:30:29+06:00",
+    "received_at": "2026-12-11T01:30:29+06:00"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  }
+ ]
+}

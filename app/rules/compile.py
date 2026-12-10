@@ -6,9 +6,11 @@ import hashlib
 import json
 import logging
 import os
+import time
 from collections import Counter
 from dataclasses import dataclass, field
 
+from .. import metrics
 from ..evaluator import facts_read
 from . import llm
 from .check import BadRule, canon, clean_rule, text_score
@@ -18,7 +20,7 @@ from .parser import parse_condition
 
 log = logging.getLogger("nw.compile")
 
-BUDGET_S = float(os.environ.get("NW_COMPILE_BUDGET_S", "5.0"))
+BUDGET_S = float(os.environ.get("NW_COMPILE_BUDGET_S", "6.0"))
 CACHE_PATH = os.environ.get("NW_CACHE_PATH", "data/rule_cache.json")
 
 _cache: dict[str, dict] = {}
@@ -89,15 +91,28 @@ async def _compile_text_uncached(text: str) -> dict | None:
             out.append(r)
         return out
 
-    cands = clean_all(await llm.compile_llm(text_n))
-    # the (non-confident) parser result gets a vote too
-    voters = cands + ([parsed] if parsed is not None else [])
-    best, votes = _vote(voters, text_n) if cands else (None, 0)
+    # Consume LLM samples as they complete; stop as soon as 2 consistent candidates agree
+    # (the parser's low-confidence guess counts as one vote).
+    cands: list[dict] = []
+    seed = [parsed] if parsed is not None and text_score(parsed, text_n)[0] else []
+    tasks = llm.sample_tasks(text_n)
+    for fut in asyncio.as_completed(tasks):
+        try:
+            raw = await fut
+        except Exception:  # noqa: BLE001
+            raw = None
+        cands += clean_all([raw] if isinstance(raw, dict) else [])
+        best, votes = _vote(cands + seed, text_n)
+        if best is not None and votes >= 2 and cands and text_score(best, text_n)[0]:
+            for t in tasks:
+                t.cancel()
+            return {**best, "src": "llm"}
+    best, votes = _vote(cands + seed, text_n) if cands else (None, 0)
     if best is not None and (votes >= 2 or not llm.ESCALATE_MODEL):
         return {**best, "src": "llm"}
     strong = clean_all(await llm.compile_escalate(text_n))
     if strong:
-        best2, _ = _vote(strong + voters, text_n, weight_first=2)
+        best2, _ = _vote(strong + cands + seed, text_n, weight_first=2)
         if best2 is not None:
             return {**best2, "src": "llm"}
     if best is not None:
@@ -127,12 +142,14 @@ def _vote(cands: list[dict], text: str, weight_first: int = 1):
 async def compile_text(text: str) -> dict | None:
     k = _key(text)
     if k in _cache:
+        metrics.RULE_COMPILES.labels("cache").inc()
         return _cache[k]
     task = _inflight.get(k)
     if task is None:
         async def run():
             try:
                 res = await _compile_text_uncached(text)
+                metrics.RULE_COMPILES.labels(res.get("src") if res else "none").inc()
                 if res is not None and res.get("src") in ("parser", "llm"):
                     _cache[k] = res
                     _save_cache()
@@ -161,8 +178,10 @@ async def compile_ruleset(rs: dict) -> CompiledRuleset:
             log.warning("compile failed: %s", e)
             return None
 
+    t0 = time.perf_counter()
     tasks = [asyncio.ensure_future(one(t)) for t in texts]
     done, _ = await asyncio.wait(tasks, timeout=BUDGET_S) if tasks else (set(), set())
+    metrics.RULESET_SECONDS.observe(time.perf_counter() - t0)
     out = CompiledRuleset(version=str(rs.get("version", "")), default=default)
     for r, t in zip(raw_rules, tasks):
         c = t.result() if t in done and not t.cancelled() and t.exception() is None else None

@@ -9,6 +9,9 @@ import asyncio
 import json
 import logging
 import os
+import time
+
+from .. import metrics
 
 from .keywords import BUILTINS, EVENT_FIELDS, FEATURES, describe_feature
 
@@ -96,25 +99,37 @@ async def _one(text: str, temperature: float | None, model: str | None = None) -
         kwargs["temperature"] = temperature
     if REASONING_EFFORT:
         kwargs["reasoning_effort"] = REASONING_EFFORT
+    m = kwargs["model"]
+    t0 = time.perf_counter()
     try:
         resp = await client.chat.completions.create(**kwargs)
     except Exception as e:  # noqa: BLE001
         if temperature is not None and "temperature" in str(e).lower():
             return await _one(text, None, model)
+        metrics.LLM_CALLS.labels(m, "error").inc()
         log.warning("llm call failed: %s", e)
         return None
+    metrics.LLM_SECONDS.labels(m).observe(time.perf_counter() - t0)
     try:
-        return json.loads(resp.choices[0].message.content)
+        out = json.loads(resp.choices[0].message.content)
+        metrics.LLM_CALLS.labels(m, "ok").inc()
+        return out
     except Exception:  # noqa: BLE001
+        metrics.LLM_CALLS.labels(m, "bad_json").inc()
         return None
 
 
-async def compile_llm(text: str) -> list[dict]:
-    """Return raw candidate rules (unvalidated) from the primary model."""
+def sample_tasks(text: str) -> list[asyncio.Task]:
+    """Start SAMPLES primary-model calls; the caller consumes them as they complete (early exit)."""
     if not available():
         return []
     temps = [0.0] + [0.4] * (max(1, SAMPLES) - 1)
-    res = await asyncio.gather(*(_one(text, t) for t in temps), return_exceptions=True)
+    return [asyncio.ensure_future(_one(text, t)) for t in temps]
+
+
+async def compile_llm(text: str) -> list[dict]:
+    """All primary-model candidates (used by tools/llm_eval.py)."""
+    res = await asyncio.gather(*sample_tasks(text), return_exceptions=True)
     return [r for r in res if isinstance(r, dict)]
 
 

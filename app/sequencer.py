@@ -6,6 +6,7 @@ import json
 import logging
 import time
 
+from . import metrics
 from .features import Rec
 from .pipeline import ack, apply_event
 from .rules.compile import CompiledRuleset, compile_ruleset
@@ -100,7 +101,9 @@ class Engine:
 
     async def _gap_loop(self, s: Session) -> None:
         while s.pending and s.next_seq not in s.pending:
-            start = max(min(p.arrival for p in s.pending.values()), s.last_progress)
+            # Events that arrive while the lock is busy (e.g. a slow compile) are registered immediately,
+            # so the clock starts at the earliest buffered arrival, not at the last progress.
+            start = min(p.arrival for p in s.pending.values())
             delay = start + s.gap_timeout_s - time.monotonic()
             if delay > 0:
                 await asyncio.sleep(delay)
@@ -111,6 +114,7 @@ class Engine:
                 lowest = min(s.pending)
                 for q in range(s.next_seq, lowest):
                     s.skipped.add(q)
+                    metrics.GAP_GIVEUPS.inc()
                 log.info("session %s: gave up seq %s..%s", s.session_id, s.next_seq, lowest - 1)
                 s.next_seq = lowest
             s.gap_task = None

@@ -16,7 +16,9 @@
 | Deterministic parser | done; 37/38 on the corpus, 0 confident-wrong (the miss is the unknown "risk score" rule, which goes to the LLM) |
 | OpenAI fallback (Luna primary, Sol escalation, voting) | written, **not yet run with a real key** |
 | Deploy files (Docker + Caddy + sslip.io) | written, **not yet on the VPS** |
-| Load | 60 concurrent nights / 420 requests locally: 0 fails, p99 228 ms |
+| Load (live) | 240 concurrent Night-0 copies: 0 wrong, p99 < 1 s |
+| LLM path (live, cold cache) | 8 generated nights / 336 events with 9 parser-miss rules: **0 wrong**, worst cold compile 4.96 s, so the budget is now 6 s with early-exit voting |
+| Monitoring | `/metrics` + `deploy/monitoring` (Prometheus + Grafana dashboard) |
 
 ### Open tasks (take one, write your name next to it)
 - [ ] **Ops:** get the VPS up with `deploy/README.md`, then run `python tools/replay.py tests/fixtures/night0.json --url https://<host> --copies 30`.
