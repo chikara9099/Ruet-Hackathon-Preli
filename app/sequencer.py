@@ -1,0 +1,153 @@
+"""Per-session ordering, gap timeout, duplicates, stale events (Problem Statement §6, §8.4)."""
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import time
+
+from .features import Rec
+from .pipeline import ack, apply_event
+from .rules.compile import CompiledRuleset, compile_ruleset
+from .session import Pending, Session
+from .timeutil import parse_ts
+from .validation import Invalid, validate_accounts, validate_static
+
+log = logging.getLogger("nw.seq")
+
+SESSION_TTL_S = 15 * 60
+SLOW_S = 0.1
+
+
+def payload_hash(body: dict) -> str:
+    b = {k: v for k, v in body.items() if k != "received_at"}
+    return json.dumps(b, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+
+
+def err(code: str, status: int = 400) -> tuple[int, dict]:
+    return status, {"error": code}
+
+
+class Engine:
+    def __init__(self):
+        self.sessions: dict[str, Session] = {}
+
+    # ------------------------------------------------------------------ entry
+    async def handle(self, body) -> tuple[int, dict]:
+        try:
+            validate_static(body)
+        except Invalid as e:
+            return err(e.code, e.status)
+        sid, typ, seq = body["session_id"], body["type"], body["seq"]
+        s = self.sessions.get(sid)
+        if s is None:
+            if typ != "SESSION_START":
+                return err("UNKNOWN_SESSION")
+            s = Session.from_start(body)
+            self.sessions[sid] = s
+        try:
+            validate_accounts(body, s.accounts)
+        except Invalid as e:
+            return err(e.code, e.status)
+
+        ph = payload_hash(body)
+        if seq in s.processed:
+            st, resp, h = s.processed[seq]
+            return (st, resp) if h == ph else err("PAYLOAD_MISMATCH", 409)
+        p = s.pending.get(seq)
+        if p is not None:
+            if p.phash != ph:
+                return err("PAYLOAD_MISMATCH", 409)
+            return await asyncio.shield(p.future)
+        if seq < s.next_seq or seq in s.skipped:
+            return err("STALE_SEQ", 409)
+
+        loop = asyncio.get_running_loop()
+        rec = Rec(seq=seq, type=typ, t=parse_ts(body["ts"]), ev=body)
+        p = Pending(body=body, phash=ph, future=loop.create_future(), arrival=time.monotonic(), rec=rec)
+        s.pending[seq] = p
+        if typ == "SESSION_START":
+            s.compile_tasks[seq] = asyncio.ensure_future(compile_ruleset(body["config"]["rules"]))
+        elif typ == "RULES_UPDATE":
+            s.compile_tasks[seq] = asyncio.ensure_future(compile_ruleset(body["rules"]))
+        await self._pump(s)
+        return await asyncio.shield(p.future)
+
+    # ------------------------------------------------------------------ ordering
+    async def _pump(self, s: Session) -> None:
+        async with s.lock:
+            while s.next_seq in s.pending:
+                seq = s.next_seq
+                p = s.pending[seq]
+                t0 = time.monotonic()
+                status, resp = await self._process(s, p)
+                s.processed[seq] = (status, resp, p.phash)
+                del s.pending[seq]
+                s.next_seq = seq + 1
+                t1 = time.monotonic()
+                if t1 - t0 > SLOW_S:
+                    s.last_progress = t1
+                if not p.future.done():
+                    p.future.set_result((status, resp))
+        self._schedule_gap(s)
+
+    def _schedule_gap(self, s: Session) -> None:
+        if not s.pending or s.next_seq in s.pending:
+            return
+        if s.gap_task is not None and not s.gap_task.done():
+            return
+        s.gap_task = asyncio.ensure_future(self._gap_loop(s))
+
+    async def _gap_loop(self, s: Session) -> None:
+        while s.pending and s.next_seq not in s.pending:
+            start = max(min(p.arrival for p in s.pending.values()), s.last_progress)
+            delay = start + s.gap_timeout_s - time.monotonic()
+            if delay > 0:
+                await asyncio.sleep(delay)
+                continue
+            async with s.lock:
+                if not s.pending or s.next_seq in s.pending:
+                    continue
+                lowest = min(s.pending)
+                for q in range(s.next_seq, lowest):
+                    s.skipped.add(q)
+                log.info("session %s: gave up seq %s..%s", s.session_id, s.next_seq, lowest - 1)
+                s.next_seq = lowest
+            s.gap_task = None
+            await self._pump(s)
+            return
+
+    # ------------------------------------------------------------------ processing
+    async def _process(self, s: Session, p: Pending) -> tuple[int, dict]:
+        rec = p.rec
+        try:
+            if rec.type in ("SESSION_START", "RULES_UPDATE"):
+                task = s.compile_tasks.pop(rec.seq, None)
+                rs: CompiledRuleset | None = None
+                if task is not None:
+                    try:
+                        rs = await task
+                    except Exception as e:  # noqa: BLE001
+                        log.exception("compile crashed: %s", e)
+                if rs is not None:
+                    s.ruleset = rs
+                elif s.ruleset is None:
+                    src = rec.ev["config"]["rules"] if rec.type == "SESSION_START" else rec.ev["rules"]
+                    s.ruleset = CompiledRuleset(version="", default=src.get("default") or
+                                                {"decision": "APPROVE", "reason": "NONE"})
+                s.history.append(rec)
+                s.events[rec.seq] = rec
+                return 200, ack()
+            if rec.type == "SESSION_END":
+                s.ended_at = time.monotonic()
+                self._gc()
+            return apply_event(s, rec)
+        except Exception as e:  # noqa: BLE001
+            log.exception("processing seq %s failed: %s", rec.seq, e)
+            return 200, ack()
+
+    def _gc(self) -> None:
+        now = time.monotonic()
+        dead = [k for k, v in self.sessions.items() if v.ended_at and now - v.ended_at > SESSION_TTL_S]
+        for k in dead:
+            del self.sessions[k]

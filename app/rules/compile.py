@@ -1,0 +1,161 @@
+"""Ruleset compilation: deterministic parser first, OpenAI fallback, cache, never fails."""
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import json
+import logging
+import os
+from collections import Counter
+from dataclasses import dataclass, field
+
+from ..evaluator import facts_read
+from . import llm
+from .check import BadRule, canon, clean_rule, text_score
+from .keywords import FACT_KEYWORDS
+from .outcome import normalize, parse_outcome
+from .parser import parse_condition
+
+log = logging.getLogger("nw.compile")
+
+BUDGET_S = float(os.environ.get("NW_COMPILE_BUDGET_S", "5.0"))
+CACHE_PATH = os.environ.get("NW_CACHE_PATH", "data/rule_cache.json")
+
+_cache: dict[str, dict] = {}
+_inflight: dict[str, asyncio.Task] = {}
+
+
+def _load_cache():
+    try:
+        with open(CACHE_PATH, encoding="utf-8") as f:
+            _cache.update(json.load(f))
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _save_cache():
+    try:
+        os.makedirs(os.path.dirname(CACHE_PATH) or ".", exist_ok=True)
+        tmp = CACHE_PATH + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(_cache, f, ensure_ascii=False)
+        os.replace(tmp, CACHE_PATH)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+_load_cache()
+
+
+@dataclass
+class CompiledRuleset:
+    version: str
+    default: dict
+    rules: list[dict] = field(default_factory=list)
+    fact_names: list[str] = field(default_factory=list)
+
+
+def _key(text: str) -> str:
+    return hashlib.sha256(normalize(text).encode("utf-8")).hexdigest()
+
+
+async def _compile_text_uncached(text: str) -> dict | None:
+    """Return {'when','then','stop','src'} or None (never matches)."""
+    text_n = normalize(text)
+    outcome = parse_outcome(text_n)
+    parsed = None
+    try:
+        cond, confident = parse_condition(text_n)
+    except Exception as e:  # noqa: BLE001
+        log.warning("parser crashed: %s", e)
+        cond, confident = None, False
+    if cond is not None and outcome is not None:
+        try:
+            parsed = clean_rule({"when": cond, **outcome})
+        except BadRule:
+            parsed = None
+    if parsed is not None and confident and text_score(parsed, text_n)[0]:
+        return {**parsed, "src": "parser"}
+
+    cands = []
+    for raw in await llm.compile_llm(text_n):
+        try:
+            r = clean_rule(raw)
+        except BadRule:
+            continue
+        if outcome is not None:  # deterministic outcome always wins
+            r["then"], r["stop"] = outcome["then"], outcome["stop"]
+        cands.append(r)
+    if cands:
+        consistent = [r for r in cands if text_score(r, text_n)[0]]
+        pool = consistent or cands
+        counts = Counter(canon(r) for r in pool)
+        best, _ = counts.most_common(1)[0]
+        # tie-break: first sample (temperature 0) if it is in the top group
+        top = counts.most_common(1)[0][1]
+        for r in pool:
+            if counts[canon(r)] == top:
+                best = canon(r)
+                break
+        return {**json.loads(best), "src": "llm"}
+    if parsed is not None:
+        return {**parsed, "src": "parser-lowconf"}
+    return None
+
+
+async def compile_text(text: str) -> dict | None:
+    k = _key(text)
+    if k in _cache:
+        return _cache[k]
+    task = _inflight.get(k)
+    if task is None:
+        async def run():
+            try:
+                res = await _compile_text_uncached(text)
+                if res is not None and res.get("src") in ("parser", "llm"):
+                    _cache[k] = res
+                    _save_cache()
+                return res
+            finally:
+                _inflight.pop(k, None)
+        task = asyncio.ensure_future(run())
+        _inflight[k] = task
+    return await asyncio.shield(task)
+
+
+def _sort_key(r: dict):
+    return (r.get("priority", 0), r.get("id", ""))
+
+
+async def compile_ruleset(rs: dict) -> CompiledRuleset:
+    """Never raises. Rules that cannot be compiled never match."""
+    default = rs.get("default") or {"decision": "APPROVE", "reason": "NONE"}
+    raw_rules = sorted([r for r in rs.get("rules", []) if isinstance(r, dict)], key=_sort_key)
+    texts = [r.get("text") or "" for r in raw_rules]
+
+    async def one(t):
+        try:
+            return await compile_text(t)
+        except Exception as e:  # noqa: BLE001
+            log.warning("compile failed: %s", e)
+            return None
+
+    tasks = [asyncio.ensure_future(one(t)) for t in texts]
+    done, _ = await asyncio.wait(tasks, timeout=BUDGET_S) if tasks else (set(), set())
+    out = CompiledRuleset(version=str(rs.get("version", "")), default=default)
+    for r, t in zip(raw_rules, tasks):
+        c = t.result() if t in done and not t.cancelled() and t.exception() is None else None
+        if c is None:
+            log.warning("rule %s not compiled; it will never match", r.get("id"))
+        out.rules.append({
+            "id": r.get("id"), "priority": r.get("priority", 0), "enabled": bool(r.get("enabled", True)),
+            "when": c["when"] if c else None,
+            "then": c["then"] if c else {"decision": "APPROVE", "reason": "NONE", "freeze": False},
+            "stop": c["stop"] if c else False, "src": c.get("src") if c else "none",
+        })
+    names: list[str] = []
+    for r in out.rules:
+        if r["enabled"] and r["when"] is not None:
+            facts_read(r["when"], names)
+    out.fact_names = [n for n in names if n in FACT_KEYWORDS]
+    return out
