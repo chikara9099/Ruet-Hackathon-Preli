@@ -59,7 +59,7 @@ def _protect(text: str, ctx: Ctx) -> str:
             ctx.lists.append((op, vals))
             return f" ⟦L{len(ctx.lists) - 1}⟧ "
         return f
-    t = re.sub(rf"\bcontains? any of these,? ignoring case:?\s*({lst})", mk("contains_any"), t, flags=re.I)
+    t = re.sub(rf"\b(?i:contains? any of these,? ignoring case):?\s*({lst})", mk("contains_any"), t)
     t = re.sub(rf"\b(?:is|are|was)?\s*none of\s+({lst})", mk("not_in"), t)
     t = re.sub(rf"\b(?:is|are|was)?\s*one of\s+({lst})", mk("in"), t)
     t = re.sub(r"\b(?:is )?one of an empty list of values,? which is never true", lambda m: _empty(ctx, "in"), t, flags=re.I)
@@ -426,7 +426,7 @@ def _feature_candidates(t: str, win: int | None):
     special = None
     if re.search(r"\bsim\b", low) and re.search(r"\bswap", low):
         special = ("SIM_SWAP",)
-    elif re.search(r"\bdevice change|\bchanged (?:their |the |to a new )?device|\bnew device|\bswitched (?:to a new )?device|\bmoved .*\bdevice", low):
+    elif re.search(r"\bdevice (?:was |has been |got )?changed\b|\bdevice change|\bchanged (?:their |the |to a new )?device|\bnew device|\bswitched (?:to a new )?device|\bmoved .*\bdevice", low):
         special = ("DEVICE_CHANGE",)
     elif re.search(r"\bpassword", low):
         special = ("PASSWORD_RESET",)
@@ -472,6 +472,8 @@ def _feature_candidates(t: str, win: int | None):
             cands = narrowed
     return cands
 
+
+_ALL_WINDOWS = {f["win"] for f in FEATURES.values() if f["win"]}
 
 BUILTIN_RX = [
     ("counterparty.confirmed_fraud", r"\bconfirmed\b.*\bfraud|\bfraudster\b"),
@@ -579,7 +581,10 @@ def link_leaf(s: str, ctx: Ctx) -> dict | None:
         return {"fact": enum[0], "op": enum[1], "value": enum[2]}
     if fact is None:
         if hist and win is not None:
-            return {"fact": "?unknown", "op": ops[0][0] if ops else "eq", "value": ops[0][1] if ops else None} if ops else None
+            # only a window that no feature has is a confident "unknown"; otherwise let the LLM decide
+            if ops and win not in _ALL_WINDOWS:
+                return {"fact": "?unknown", "op": ops[0][0], "value": ops[0][1]}
+            return None
         ec = [k for k, rx in EVENT_RX if re.search(rx, t, re.I)]
         if not ec:
             return None
