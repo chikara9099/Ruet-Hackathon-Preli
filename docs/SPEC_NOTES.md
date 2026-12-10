@@ -33,7 +33,7 @@ MALFORMED_JSON → envelope (session_id, seq, type, ts, received_at) → UNKNOWN
 
 ## Combining matched rules (`pipeline.combine`), confirmed by the organizers
 - Final decision = the **strictest** decision among matched rules (DECLINE > HOLD > APPROVE).
-- `reason_codes` = reasons of the matched rules **whose decision equals the winning decision** (organizer clarification), in evaluation order, de-duplicated, with NONE dropped. If nothing is left → `["NONE"]`. (De-duplication and dropping NONE are still our reading.)
+- `reason_codes` = reasons of the matched rules **whose decision equals the winning decision** (organizer clarification), in evaluation order, de-duplicated, with NONE dropped when there are other reasons (organizer clarification). If nothing is left → `["NONE"]`. (De-duplication is still our reading.)
 - No rule matched → the ruleset default `{decision, reason}`.
 - Freeze when the final decision is DECLINE and any matched DECLINE rule has freeze.
 
