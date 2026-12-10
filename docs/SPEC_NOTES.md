@@ -55,6 +55,9 @@ MALFORMED_JSON → envelope (session_id, seq, type, ts, received_at) → UNKNOWN
   "or more"/"or less", "missing or null", "including this one").
 - A window that **no** feature defines (e.g. failed logins in 50 minutes) → `?unknown` (always missing). A defined window
   the parser can't link is handed to the LLM instead.
+- A history phrase whose threshold is a Taka amount ("sent more than 80000 Taka in outgoing payments") is a **sum**, not a
+  count. Taka figures that only define a count feature's filter (device "10000 Taka or more", card "100 Taka or less")
+  don't trigger this.
 - Outcome words are parsed with regexes (always deterministic).
 - The condition goes to the deterministic parser first. When it isn't confident, the LLM (OpenAI, `OPENAI_API_KEY`) takes it, with a strict JSON output and a whitelist validator.
 - **We never return 422.** A rule that can't be compiled becomes "never matches", and we still ACK.

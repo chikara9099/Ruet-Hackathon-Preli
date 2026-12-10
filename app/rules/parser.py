@@ -407,6 +407,14 @@ def _feature_candidates(t: str, win: int | None):
         measure = "last"
     else:
         measure = "count"
+    if measure == "count":
+        # "sent more than 80000 Taka in outgoing payments" is a sum, not a count. A Taka figure that only
+        # defines a count feature's filter (device "10000 Taka or more", card "100 Taka or less") doesn't count.
+        filter_amounts = ({10000} if re.search(r"\bdevice\b", low) else set()) | \
+                         ({100} if re.search(r"\bcard\b", low) else set())
+        money = [int(m) for m in re.findall(r"\b(\d+)\s*(?:taka|tk|bdt)\b", low)]
+        if any(n not in filter_amounts for n in money):
+            measure = "sum"
     failed = bool(re.search(r"\bfail|\bunsuccessful|\bwrong password", low))
     succeeded = bool(re.search(r"\bsuccessful(?:ly)?\b|\bsucceeded\b", low)) and not failed
     inc = "⟦inc⟧" in low or bool(re.search(r"\binclud|\bcounting this\b|\bthis one (?:too|included|as well)\b|\bas well as this\b|\btogether with this\b|\bplus this\b", low))
