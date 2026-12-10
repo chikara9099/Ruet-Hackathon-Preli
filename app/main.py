@@ -5,7 +5,7 @@ import json
 import logging
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 
 from .sequencer import Engine
 
@@ -17,6 +17,11 @@ engine = Engine()
 
 def _reject_constant(x):
     raise ValueError(f"invalid JSON constant {x}")
+
+
+@app.get("/", response_class=PlainTextResponse)
+async def root():
+    return "Night Watch is running"
 
 
 @app.get("/health")
