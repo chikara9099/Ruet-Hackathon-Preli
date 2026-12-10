@@ -5,7 +5,7 @@ This is the one place for every interpretation of the Problem Statement (PS) and
 
 ## Ordering and idempotency (PS §6, §8.4)
 - Each `session_id` has its own `next_seq`. An event runs only when `seq == next_seq`. Later seqs are buffered, and their HTTP request waits.
-- **Gap timeout:** the deadline is `max(earliest arrival among buffered events, time next_seq last advanced) + gap_timeout_ms`. When it passes, every missing seq below the lowest buffered one is **given up** (skipped), and processing continues.
+- **Gap timeout:** the deadline is `max(earliest arrival among buffered events, time next_seq last advanced) + gap_timeout_ms + 1000 ms grace` (`NW_GAP_GRACE_MS`). The grace absorbs network jitter. It's safe because a late copy arrives at least 4 s after its slot is given up. When it passes, every missing seq below the lowest buffered one is **given up** (skipped), and processing continues.
 - A seq that was given up (or any seq < next_seq that was never processed) → `409 STALE_SEQ`.
 - Duplicate (same seq, same payload) → **byte-identical stored response**, even after a rules change. A stored 422 also repeats.
 - Same seq with a different payload → `409 PAYLOAD_MISMATCH`. The payload hash is canonical JSON **without `received_at`**.
