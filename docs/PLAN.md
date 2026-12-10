@@ -3,7 +3,7 @@
 ## Context
 The repo is empty, with Python 3.13 and Node 22 installed locally. We must ship a public HTTPS service with `GET /health` and `POST /decide`. It replays simulated banking nights: it reorders messy delivery, keeps a per-night ledger, compiles English fraud rules into exact rules, and returns one deterministic answer per event. Scoring is 100 marks plus Taka saved. The biggest weights are **Facts 18, Rule engine 14, Concurrency 12, OOO 12, Consequences 12**. Almost every mark depends on two things: (a) compiling the rules exactly, and (b) a strictly sequential, deterministic engine per session.
 
-Decisions taken: **Python + FastAPI**, a **hybrid compiler (deterministic parser first, Claude LLM fallback)**, and a **VPS (Docker + Caddy HTTPS)**.
+Decisions taken: **Python + FastAPI**, a **hybrid compiler (deterministic parser first, OpenAI LLM fallback)**, and a **VPS (Docker + Caddy HTTPS)**.
 
 Safety and injection: `memo`, names and rule texts are *data*. Memos never reach an LLM. Rule texts go to the LLM only inside a fenced data block, with a strict JSON schema. A whitelist validator then rejects any fact or operator that is not in the keyword table, so an injected text cannot do anything beyond producing a wrong rule.
 
@@ -24,7 +24,7 @@ app/
     keywords.py   keyword table = single source of truth (feeds parser lexicon, LLM prompt, validator)
     outcome.py    regex parser for decision/reason/freeze/stop (always deterministic)
     parser.py     deterministic condition parser (lexicon + grouping grammar)
-    llm.py        Claude fallback: structured output, 3 parallel samples, vote
+    llm.py        OpenAI fallback: JSON mode, 3 parallel samples, vote
     check.py      cross-checks (numbers, quoted strings, keywords, ops/types)
     compile.py    orchestration, cache (memory + disk JSON), in-flight dedupe, 6.5 s budget
 tests/            night0 replay, scenario nights, compiler corpus
@@ -102,12 +102,12 @@ The output IR is exactly the compiled-rule JSON from Rule Language §1.1. Unknow
    - *Comparators* come from the boundary words in §1.7 (`or more`/`at least` → gte, and so on). Values: digits, quoted strings, true/false/null, "the number 1" / "the string "7000"", and plain-word enums ("sent by RTGS", "elderly", "aged 60 or more").
    - *Grouping grammar* from the conventions: "both…and", "either…or", "all of these:", "any one of these:", "N things:", "it is not the case that…", "on top of both of those", and empty-list sentences.
    - Mark the parse **confident** only when every clause is consumed and every number and quoted string in the text is used exactly once.
-3. **LLM fallback (Claude, `claude-sonnet-5-5`, temperature 0):** use it when the parser is not confident. The system prompt holds the rule language, conventions, the full keyword table, and the Night 0 example plus about 10 synthetic examples. Output goes through a JSON schema (structured outputs). Run **3 parallel samples** and take the majority of the canonical JSON, preferring candidates that pass `check.py`. Load the `claude-api` skill before writing this, to get the exact SDK and structured-output usage.
+3. **LLM fallback (OpenAI, model from `NW_LLM_MODEL`, default `gpt-4.1`, temperature 0):** use it when the parser is not confident. The system prompt holds the rule language, conventions, the full keyword table, and the Night 0 example plus about 10 synthetic examples. Output uses JSON mode (`response_format={"type":"json_object"}`). Run **3 parallel samples** and take the majority of the canonical JSON, preferring candidates that pass `check.py`.
 4. **check.py validators:** facts must be in the whitelist; op and value types must be legal; the numbers in the text must equal the multiset of numeric values; quoted strings must match exactly; the outcome must equal the deterministic outcome parse (the regex result overrides the LLM).
 5. **Ops:** cache by sha256(text) in memory and in `cache.json` on disk. In-flight dedupe, so many nights with the same ruleset share one compile. Compile all rules of a ruleset in parallel. Hard budget of 6.5 s. **Never return 422**, because it is never the expected answer: a rule that cannot be compiled becomes a never-matching rule and we still ACK.
 
 ## 7. Deploy
-- Dockerfile (`python:3.13-slim`, uvicorn 1 worker), behind Caddy for automatic HTTPS on a domain or sslip.io/nip.io hostname. Run with docker-compose `restart: always`, `ANTHROPIC_API_KEY` in the env, and a volume holding `cache.json`.
+- Dockerfile (`python:3.13-slim`, uvicorn 1 worker), behind Caddy for automatic HTTPS on a domain or sslip.io/nip.io hostname. Run with docker-compose `restart: always`, `OPENAI_API_KEY` in the env, and a volume holding `cache.json`.
 - **Deploy a hello-world /health in the first 30 min** so DNS and TLS problems surface early.
 - Stretch: an append-only JSONL log of each session's processed events, replayed at startup, so a crash in the middle of a night recovers.
 

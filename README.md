@@ -31,8 +31,10 @@ python tools/replay.py tests/fixtures/night0.json --url http://localhost:8000
 ## Environment
 | Var | Meaning |
 |---|---|
-| `ANTHROPIC_API_KEY` | Optional. Turns on the LLM fallback for rule texts the deterministic parser can't fully parse. |
-| `NW_LLM_MODEL` | Default `claude-sonnet-5-5` |
+| `OPENAI_API_KEY` | Optional. Turns on the **OpenAI** LLM fallback for rule texts the deterministic parser can't fully parse. Without it, only the deterministic parser runs. |
+| `NW_LLM_MODEL` | OpenAI model name, default `gpt-4.1` (set to whatever the team's key has access to) |
+| `NW_LLM_SAMPLES` | Parallel samples per rule for majority vote, default `3` |
+| `NW_COMPILE_BUDGET_S` | Max seconds spent compiling one ruleset, default `5.0` |
 | `NW_CACHE_PATH` | Disk cache of compiled rules, default `data/rule_cache.json` |
 
 ## Layout

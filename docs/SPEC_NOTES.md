@@ -48,6 +48,6 @@ MALFORMED_JSON → envelope (session_id, seq, type, ts, received_at) → UNKNOWN
 
 ## Compiler
 - Outcome words are parsed with regexes (always deterministic).
-- The condition goes to the deterministic parser first. When it isn't confident, the LLM (Claude) takes it, with a strict JSON output and a whitelist validator.
+- The condition goes to the deterministic parser first. When it isn't confident, the LLM (OpenAI, `OPENAI_API_KEY`) takes it, with a strict JSON output and a whitelist validator.
 - **We never return 422.** A rule that can't be compiled becomes "never matches", and we still ACK.
 - Anything that is not in the keyword table compiles to an unknown fact, which is always missing.
