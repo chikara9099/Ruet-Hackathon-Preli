@@ -24,10 +24,16 @@ _STOP = re.compile(r"\b(?:don'?t|do\s+not|never|no\s+need\s+to)\s+check\s+any\s+
 _CONT = re.compile(r"\bkeep\s+checking\s+the\s+rest\b", re.I)
 
 
+_HOLD_VERB = re.compile(r"\b(these|the following|they|both of them|all of them|conditions|things|one of these|one of them)"
+                        r"\s+(all\s+)?holds?\b", re.I)
+
+
 def normalize(text: str) -> str:
     t = text.replace("’", "'").replace("‘", "'")
     t = t.replace("“", '"').replace("”", '"')
-    return re.sub(r"\s+", " ", t).strip()
+    t = re.sub(r"\s+", " ", t).strip()
+    # "all of these hold:" uses 'hold' as a verb, not as the HOLD decision
+    return _HOLD_VERB.sub(lambda m: f"{m.group(1)} {m.group(2) or ''}are true", t)
 
 
 def strip_quotes(text: str) -> str:

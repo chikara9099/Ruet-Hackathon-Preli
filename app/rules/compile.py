@@ -57,8 +57,25 @@ class CompiledRuleset:
     fact_names: list[str] = field(default_factory=list)
 
 
+def _compiler_version() -> str:
+    """Any change to the compiler invalidates cached compilations (no stale wrong rules after a redeploy)."""
+    h = hashlib.sha256()
+    here = os.path.dirname(os.path.abspath(__file__))
+    for f in ("parser.py", "outcome.py", "check.py", "keywords.py", "llm.py"):
+        try:
+            with open(os.path.join(here, f), "rb") as fh:
+                h.update(fh.read().replace(b"\r\n", b"\n"))
+        except OSError:
+            pass
+    h.update(llm.MODEL.encode() + llm.ESCALATE_MODEL.encode())
+    return h.hexdigest()[:12]
+
+
+COMPILER_VERSION = _compiler_version()
+
+
 def _key(text: str) -> str:
-    return hashlib.sha256(normalize(text).encode("utf-8")).hexdigest()
+    return hashlib.sha256((COMPILER_VERSION + "|" + normalize(text)).encode("utf-8")).hexdigest()
 
 
 async def _compile_text_uncached(text: str) -> dict | None:

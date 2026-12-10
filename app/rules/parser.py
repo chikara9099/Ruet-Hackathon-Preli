@@ -224,7 +224,9 @@ class Parser:
             add({"any": []})
         m = re.match(r"^it(?:'s| is) not the case that (.+)$", s, re.I)
         if m:
-            inner = self.parses(m.group(1)) or self.parses(m.group(1), True)
+            # "not" covers one item or one introduced group ("it is not the case that both A and B");
+            # "it is not the case that A, and B" means not(A) and B
+            inner = self.parses(m.group(1))
             for c in inner:
                 add({"not": c})
         m = re.match(r"^both (.+)$", s, re.I)
@@ -253,11 +255,11 @@ class Parser:
             leaf = link_leaf(s, self.ctx)
             if leaf is not None:
                 add(leaf)
-            elif implicit:
-                for conj, k in (("and", "all"), ("or", "any")):
-                    for c in self._split_list(s, conj, None, need_conj=True):
-                        if len(c) >= 2:
-                            add({k: c})
+        if implicit:  # alternative readings as a bare top-level list; >1 distinct parse => not confident
+            for conj, k in (("and", "all"), ("or", "any")):
+                for c in self._split_list(s, conj, None, need_conj=True):
+                    if len(c) >= 2:
+                        add({k: c})
         return list(out.values())
 
     def _seps(self, s: str, conj: str):
@@ -519,7 +521,7 @@ EVENT_RX = [
     ("event.agent_id", r"\bagent\b"),
     ("event.card_id", r"\bcard id\b|\bthe card used\b|\bthe card is\b"),
     ("event.memo", r"\bmemo\b|\bnote\b"),
-    ("event.device_id", r"\bdevice\b"),
+    ("event.device_id", r"\bdevice id\b|\bthe device (?:used|is|was)\b|\bdevice used\b"),
     ("event.geo", r"\b(?:city|district|place|location|geo)\b"),
     ("event.amount", r"\bamount\b|\btaka\b"),
 ]
@@ -530,6 +532,10 @@ def link_leaf(s: str, ctx: Ctx) -> dict | None:
     if re.search(r"\b(?:both|either)\b|\bnot the case\b|\bthings\b|\ball of\b|\bany one of\b", s, re.I):
         return None
     if re.search(r"\s(?:and|or)\s|[,;]", s.replace("⟦INC⟧", "").replace("⟦EXC⟧", ""), re.I):
+        return None
+    # concepts the keyword table does not define: never link them to a nearby field (LLM decides)
+    if re.search(r"\b(?:scores?|ratings?|risk|trust|reputation|probability|likelihood|tier|rank|credit|confidence|"
+                 r"velocity|limit|blacklist(?:ed)?|watchlist(?:ed)?|vpn|ip address|email)\b", s, re.I):
         return None
     t = _expand(s, ctx)
     low = t.lower()
@@ -619,6 +625,8 @@ def link_leaf(s: str, ctx: Ctx) -> dict | None:
 
 # ------------------------------------------------------------------ entry
 def parse_condition(text: str):
+    from .outcome import normalize
+    text = normalize(text)
     ctx = Ctx()
     try:
         t = _protect(text, ctx)

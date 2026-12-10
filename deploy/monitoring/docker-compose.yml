@@ -8,6 +8,7 @@ services:
     command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=3d"]
     volumes:
       - ./${PROM_CONFIG:-prometheus.yml}:/etc/prometheus/prometheus.yml:ro
+      - ./metrics_token:/etc/prometheus/metrics_token:ro   # create it: printf '%s' "<NW_METRICS_TOKEN>" > deploy/monitoring/metrics_token
     ports: ["127.0.0.1:${PROM_PORT:-19090}:9090"]
     restart: unless-stopped
   grafana:
