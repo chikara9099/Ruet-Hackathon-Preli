@@ -9,6 +9,7 @@ This is an HTTP service the grader streams simulated banking nights to. For each
 - Full plan: [docs/PLAN.md](docs/PLAN.md)
 - Spec decisions and gotchas (read before you touch the engine): [docs/SPEC_NOTES.md](docs/SPEC_NOTES.md)
 - Who does what and how we work: [docs/TEAM.md](docs/TEAM.md)
+- Latest test results (live): [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md)
 
 ## Endpoints
 | Method | Path | |
