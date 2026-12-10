@@ -125,7 +125,9 @@ async def _compile_text_uncached(text: str) -> dict | None:
                 t.cancel()
             return _tag(best, text_n)
     best, votes = _vote(cands + seed, text_n) if cands else (None, 0)
-    if best is not None and (votes >= 2 or not llm.ESCALATE_MODEL):
+    # Accept without escalating only when 2 votes agree AND the winner passes the text cross-check;
+    # an inconsistent winner gets a second opinion from the stronger model first.
+    if best is not None and ((votes >= 2 and text_score(best, text_n)[0]) or not llm.ESCALATE_MODEL):
         return _tag(best, text_n)
     strong = clean_all(await llm.compile_escalate(text_n))
     if strong:
@@ -137,6 +139,20 @@ async def _compile_text_uncached(text: str) -> dict | None:
     if parsed is not None:
         return {**parsed, "src": "parser-lowconf"}
     return None
+
+
+def parser_guess(text: str) -> dict | None:
+    """The parser's best reading, even when not confident. Used for a rule whose full compile missed the
+    ruleset budget: a likely-right rule for this night beats a rule that never matches. Not cached."""
+    try:
+        text_n = normalize(text)
+        outcome = parse_outcome(text_n)
+        cond, _ = parse_condition(text_n)
+        if cond is None or outcome is None:
+            return None
+        return {**clean_rule({"when": cond, **outcome}), "src": "parser-timeout"}
+    except Exception:  # noqa: BLE001
+        return None
 
 
 def _tag(rule: dict, text: str) -> dict:
@@ -208,6 +224,11 @@ async def compile_ruleset(rs: dict) -> CompiledRuleset:
     out = CompiledRuleset(version=str(rs.get("version", "")), default=default)
     for r, t in zip(raw_rules, tasks):
         c = t.result() if t in done and not t.cancelled() and t.exception() is None else None
+        if c is None and t not in done:
+            # missed the budget: the full compile keeps running (and is cached for later nights);
+            # for this night use the parser's best guess instead of a rule that never matches
+            c = parser_guess(r.get("text") or "")
+            log.warning("rule %s missed the %.1fs budget; using parser guess: %s", r.get("id"), BUDGET_S, c is not None)
         if c is None:
             log.warning("rule %s not compiled; it will never match", r.get("id"))
         out.rules.append({

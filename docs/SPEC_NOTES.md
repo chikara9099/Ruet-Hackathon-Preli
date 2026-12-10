@@ -5,7 +5,7 @@ This is the one place for every interpretation of the Problem Statement (PS) and
 
 ## Ordering and idempotency (PS §6, §8.4)
 - Each `session_id` has its own `next_seq`. An event runs only when `seq == next_seq`. Later seqs are buffered, and their HTTP request waits.
-- **Gap timeout:** the deadline is `earliest arrival among buffered events + gap_timeout_ms + 1000 ms grace`. Events that arrive while a slow compile holds the session are registered immediately, so the clock doesn't restart after a compile (`NW_GAP_GRACE_MS`). The grace absorbs network jitter. It's safe because a late copy arrives at least 4 s after its slot is given up. When it passes, every missing seq below the lowest buffered one is **given up** (skipped), and processing continues.
+- **Gap timeout:** the deadline is `earliest arrival among buffered events + gap_timeout_ms + 500 ms grace`. Events that arrive while a slow compile holds the session are registered immediately, so the clock doesn't restart after a compile (`NW_GAP_GRACE_MS`). The grace absorbs network jitter. It's safe because a late copy arrives at least 4 s after its slot is given up. When it passes, every missing seq below the lowest buffered one is **given up** (skipped), and processing continues.
 - A seq that was given up → `409 STALE_SEQ`. Give-ups are kept as a **watermark** (`giveup_below`): every unprocessed, non-pending seq below it was given up, so a huge seq costs O(1). The gap timer runs **independently of the session lock**, so a slow ruleset compile never delays a give-up (otherwise a lost event's late copy could be processed instead of returning STALE_SEQ).
 - Duplicate (same session_id, seq and payload; **only `received_at` may differ**, confirmed by the organizers) → **byte-identical stored response**, even after a rules change. A stored 422 also repeats.
 - Same seq with a different payload → `409 PAYLOAD_MISMATCH`. The payload hash is canonical JSON **without `received_at`**.
@@ -61,6 +61,11 @@ MALFORMED_JSON → envelope (session_id, seq, type, ts, received_at) → UNKNOWN
 - When the text states the shared key (device / card / account / customer / payee) or the current-event inclusion
   ("including this one" / "not counting this one"), a feature that contradicts it is a different, **undefined** feature:
   the parser never links it, and the leaf goes to the LLM (which answers `?unknown` when nothing fits).
+- A rule whose full compile misses the ruleset budget uses the **parser's best guess** for that night (src
+  `parser-timeout`, not cached); the full compile keeps running and is cached for later nights. Only a rule the
+  parser can't read at all never matches.
+- An LLM majority whose winner fails the text cross-check is not accepted directly: the escalate model is asked
+  first. An unverified result is still used if nothing better exists (not cached).
 - `normalize()` never touches text inside double quotes: quoted values keep their exact spacing and words.
 - A response is sent as soon as **its own** event is processed; the session's pump runs in the background, so the request
   that fills a gap does not also wait for the later events it unblocks (e.g. a slow RULES_UPDATE compile).

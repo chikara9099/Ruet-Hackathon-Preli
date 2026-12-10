@@ -67,3 +67,45 @@ def test_cross_check_accepts_every_ground_truth():
     for name in ("compiler_corpus.json", "llm_corpus.json", "llm_corpus2.json"):
         for item in json.loads((FIXTURES / name).read_text(encoding="utf-8")):
             assert text_score(clean_rule(item), normalize(item["text"]))[0], item["text"]
+
+
+def test_rule_missing_budget_falls_back_to_parser_guess(monkeypatch):
+    import asyncio
+    from app.rules import compile as comp
+
+    async def never(text):
+        await asyncio.sleep(5)
+    monkeypatch.setattr(comp, "BUDGET_S", 0.2)
+    monkeypatch.setattr(comp, "compile_text", never)
+    text = "If the amount is 50000 Taka or more, decline it as an account takeover, and don't check any further rules."
+    rs = asyncio.run(comp.compile_ruleset({"version": "v", "default": {"decision": "APPROVE", "reason": "NONE"},
+                                           "rules": [{"id": "R", "priority": 1, "enabled": True, "text": text}]}))
+    r = rs.rules[0]
+    assert r["src"] == "parser-timeout"
+    assert r["when"] == {"fact": "event.amount", "op": "gte", "value": 50000}
+    assert r["then"]["decision"] == "DECLINE" and r["stop"] is True
+
+
+def test_inconsistent_llm_majority_gets_second_opinion(monkeypatch):
+    import asyncio
+    from app.rules import compile as comp, llm
+    text = "If the customer's segment is one of student, expat family, hold it with no fraud reason and keep checking the rest."
+    then = {"decision": "HOLD", "reason": "NONE", "freeze": False}
+    bad = {"when": {"all": [{"fact": "event.customer.segment", "op": "in", "value": ["STUDENT", "EXPAT_FAMILY"]},
+                            {"fact": "event.amount", "op": "gt", "value": 999}]}, "then": then, "stop": False}
+    good = {"when": {"fact": "event.customer.segment", "op": "in", "value": ["STUDENT", "EXPAT_FAMILY"]},
+            "then": then, "stop": False}
+
+    def samples(t):
+        async def one():
+            return bad
+        return [asyncio.ensure_future(one()) for _ in range(3)]
+
+    async def escalate(t):
+        return [good]
+    monkeypatch.setattr(llm, "sample_tasks", samples)
+    monkeypatch.setattr(llm, "compile_escalate", escalate)
+    monkeypatch.setattr(llm, "ESCALATE_MODEL", "strong")
+    monkeypatch.setattr(comp, "parse_condition", lambda t: (None, False))
+    res = asyncio.run(comp._compile_text_uncached(text))
+    assert res["when"] == good["when"] and res["src"] == "llm"
